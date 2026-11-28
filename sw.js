@@ -147,7 +147,8 @@
 // v120 (2026-11-28, v43k): cache name bumped for App v234g9 (v43k = v234g9 (v234g8 + the reason back in the made-piece question, a product that also waits to be picked in the same order is not counted as made, printable A4 bin stickers BIN:code) + Admin v2.93c unchanged). Nothing else changed.
 // v121 (2026-11-28, v43l): cache name bumped for App v234g10 (v43l = v234g10 (v234g9 + a plain line when a scanned product also waits to be picked in that order: scan the pick slip, or open the order card / scan its TO MAKE code) + Admin v2.93c unchanged). Nothing else changed.
 // v124 (2026-11-28, v234h3): cache name bumped for App v234h3 (v234h3 = v234h2 + review fixes (CSV formula guard, every Stock filter and sort back, import preview rows); v234h2 = v234h1 (scroll, product card) + UX rescue part 2 (Today / Stock / Dashboard simplified, one list toolbar, one scan, Arial only) + review C1 C2 L1-L4 + Admin v2.93c unchanged). Nothing else changed.
-const CACHE_NAME = 'artzfolio-oms-shell-v124';
+// v126 (2026-11-28, v234h5): cache name bumped for App v234h5 (v234h5 = v234h4 + table boxes no longer trap the page (>= 96 px to drag, swipes chain at the box ends); v234h4 = v234h3 + founder phone check (6 dashboard tabs in front, SKU / ASIN / order no. wrap, frozen table headings, camera in the Orders scan box, order-number copy, desktop 1200 px); v234h3 = v234h2 + review fixes (CSV formula guard, every Stock filter and sort back, import preview rows); v234h2 = v234h1 (scroll, product card) + UX rescue part 2 (Today / Stock / Dashboard simplified, one list toolbar, one scan, Arial only) + review C1 C2 L1-L4 + Admin v2.93c unchanged). Nothing else changed.
+const CACHE_NAME = 'artzfolio-oms-shell-v126';
 const OPTIONAL_FILES = ['./zxing_reader_3.1.4.js', './zxing_reader_3.1.4.wasm'];
 const SHELL_FILES = ['./index.html', './manifest.json', './icon.svg'];
 
