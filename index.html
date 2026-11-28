@@ -4007,7 +4007,7 @@ button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-vis
 </style>
 </head>
 <body>
-<div class="ver-corner" id="verCornerBadge">v234h3</div>
+<div class="ver-corner" id="verCornerBadge">v234h5</div>
 <!-- v112: the full-screen SKU page (opened by a12OpenSku) -->
 <div class="a12-skupage" id="a12-skupage"><div class="a12-sphead"><button type="button" onclick="a12CloseSku()">&larr; Back</button><div id="a12-sp-title" style="flex:1"></div><button type="button" onclick="shOpen('sku')" aria-label="Share this product page">&#128228; Share</button></div><div class="a12-spbody" id="a12-sp-body"></div></div>
 <!-- v63: Gap 2 — offline write-queue indicator. Hidden (display:none) unless
@@ -5227,7 +5227,7 @@ button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-vis
 
             <!-- Version -->
             <div class="ver-badge">
-                <div class="ver-name">&#128230; ArtzFolio Super App v234h3</div>
+                <div class="ver-name">&#128230; ArtzFolio Super App v234h5</div>
                 <div class="ver-sub">Tap the button below to see what is new in this version.</div>
                 <button class="settings-btn" style="min-height:46px" onclick="wnOpen()">What is new and what is done</button>
             </div>
@@ -20195,12 +20195,12 @@ html.e1x-on .afc .d2-nm, #dash2 .afc .d2-nm, .r42o-dt .afc .d2-nm, .afc .d2-nm {
 .afc .afc-id { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 0 4px; min-width: 0; }
 .afc .afc-id i { flex: 0 0 auto; white-space: nowrap; }
 .afc .afc-id b { min-width: 0; font-weight: 700; color: #0A1628; overflow-wrap: anywhere; word-break: normal; }   /* v234h2 C2: codes break at a hyphen first, never mid-code by rule */
-.afc .afc-cp { flex: 0 0 auto; display: inline-flex; align-items: center; justify-content: center; min-width: 44px; min-height: 44px; margin: -10px -6px -10px 0; padding: 0; border: 0; border-radius: 8px; background: transparent; color: #1B4F8A; cursor: pointer; font: inherit; }
-.afc.afc-c .afc-cp { min-width: 44px; min-height: 44px; margin: -10px -6px -10px 0; }   /* v234h2 L2: 44 x 44 in tables too */
+.afc .afc-cp { flex: 0 0 auto; display: inline-flex; align-items: center; justify-content: center; min-width: 44px; min-height: 44px; margin: -10px 0 -10px 0;   /* v234h4: the copy button stays inside the card */ padding: 0; border: 0; border-radius: 8px; background: transparent; color: #1B4F8A; cursor: pointer; font: inherit; }
+.afc.afc-c .afc-cp { min-width: 44px; min-height: 44px; margin: -10px 0 -10px 0; }   /* v234h2 L2: 44 x 44 in tables too */
 .afc.afc-c .afc-l2c { display: block; margin: 2px 0 0; font-size: .8rem; color: #1B3F6B; line-height: 1.3; }   /* v234h2 L4: size / colour / frame as one line of text */
 .afc.afc-c .afc-l3 { gap: 0 6px; }
-.afc.afc-c .afc-id { flex-wrap: nowrap; }
-.afc.afc-c .afc-id b { white-space: nowrap; overflow-wrap: normal; }   /* v234h2 L4: SKU on one line, ASIN on one line (the table scrolls sideways instead of a code broken letter by letter) */
+.afc.afc-c .afc-id { flex-wrap: wrap; min-width: 0; max-width: 100%; }
+.afc.afc-c .afc-id b { white-space: normal; overflow-wrap: anywhere; word-break: normal; }   /* v234h4 (D28-14 b): codes wrap at - _ / first (wbr), never spill out of the cell */   /* v234h2 L4: SKU on one line, ASIN on one line (the table scrolls sideways instead of a code broken letter by letter) */
 .afc .afc-cp:focus-visible { outline: 2px solid #C9A227; outline-offset: -2px; }
 .afc .afc-cp.afc-ok { color: #1E7B3A; }
 .mto-card[data-afc-dec] > .mto-title, .mto-card[data-afc-dec] > .mto-ids { display: none; }
@@ -20216,7 +20216,7 @@ html.e1x-on .afc .d2-nm, #dash2 .afc .d2-nm, .r42o-dt .afc .d2-nm, .afc .d2-nm {
     var W = window, D = document;
     var UX = W.UXH1 = { version: 'h1', down: false, downAt: 0, until: 0, moved: false, x0: 0, y0: 0, q: {}, qOrder: [], t: 0, pos: {}, mtoT: 0,
         stats: { deferred: 0, ran: 0, restored: 0, rslCalls: 0, rslDraws: 0, tileSkips: 0, tileParts: 0, mtoCards: 0 } };
-    var AFTER = 800, HOLD_MAX = 4000,   /* v234h2 L1: a lost release blocks redraws for 4 s at most (was 10 s) */ SEL = '.d2-scroll, [data-hscroll], .ux-keep';
+    var AFTER = 800, HOLD_MAX = 4000,   /* v234h2 L1: a lost release blocks redraws for 4 s at most (was 10 s) */ SEL = '.d2-scroll, [data-hscroll], .ux-keep, .a12-tw, .rm-tablewrap, .bl13-scroll';   /* v234h4: the boxes that now scroll both ways */
     function now() { return Date.now(); }
     function E(x) { return String(x == null ? '' : x).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;'); }
 
@@ -20380,6 +20380,8 @@ html.e1x-on .afc .d2-nm, #dash2 .afc .d2-nm, .r42o-dt .afc .d2-nm, .afc .d2-nm {
         return '';
     }
     var ICON = '<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" focusable="false"><rect x="9" y="9" width="11" height="11" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M15 9V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h3" fill="none" stroke="currentColor" stroke-width="2"/></svg>';
+    function codeH(v) { return E(v).replace(/[-_/]/g, function (c) { return c + '<wbr>'; }); }   /* v234h4 (D28-14 b): a code may break after - _ / */
+    W.uxCode = codeH; W.afCopyBtn = function (v, what) { return cpBtn(v, what); };
     function cpBtn(v, what) { return v ? '<button type="button" class="afc-cp" data-afc-copy="' + E(v) + '" aria-label="Copy ' + what + '" title="Copy ' + what + '">' + ICON + '</button>' : ''; }
     function norm(p) {
         if (p == null) p = {}; if (typeof p !== 'object') p = { sku: String(p) };
@@ -20394,8 +20396,8 @@ html.e1x-on .afc .d2-nm, #dash2 .afc .d2-nm, .r42o-dt .afc .d2-nm, .afc .d2-nm {
         if (sz) ch.push('<span class="afc-ch"><i>Size</i> ' + E(sz) + '</span>');
         if (cl) ch.push('<span class="afc-ch"><i>Colour</i> ' + E(cl) + '</span>');
         if (fr) ch.push('<span class="afc-ch"><i>Frame</i> ' + E(fr) + '</span>');
-        var ids = (n.sku ? '<span class="afc-id"><i>SKU</i><b>' + E(n.sku) + '</b>' + cpBtn(n.sku, 'SKU') + '</span>' : '') +
-            (n.asin ? '<span class="afc-id"><i>ASIN</i><b>' + E(n.asin) + '</b>' + cpBtn(n.asin, 'ASIN') + '</span>' : '');
+        var ids = (n.sku ? '<span class="afc-id"><i>SKU</i><b>' + codeH(n.sku) + '</b>' + cpBtn(n.sku, 'SKU') + '</span>' : '') +
+            (n.asin ? '<span class="afc-id"><i>ASIN</i><b>' + codeH(n.asin) + '</b>' + cpBtn(n.asin, 'ASIN') + '</span>' : '');
         var tc = n.title ? cpBtn(n.title, 'title') : '';
         if (o.compact) return '<span class="afc afc-c" data-afc="1"><span class="afc-l1"><span class="d2-nm afc-t">' + E(t) + '</span>' + tc + '</span>' +
             (ch.length && !o.noChips ? '<span class="afc-l2c">' + [sz, cl, fr].filter(Boolean).map(E).join(' &middot; ') + '</span>' : '') + (ids ? '<span class="d2-sk afc-l3">' + ids + '</span>' : '') + '</span>';   /* v234h2 L4: one line of attributes, one line of codes */
@@ -20512,7 +20514,10 @@ body:has(.db-offline-banner.visible) #ful-banner, .tab-content:has(.db-offline-b
 /* ---------- B5 Dashboard ---------- */
 #dash2 #e1x-dtop { display: none !important; }
 #dash2 .d2-tabs { flex-wrap: wrap !important; overflow: visible !important; gap: 6px; }
-#dash2 .d2-tab.uxd-det { border-style: dashed; }
+#dash2 .d2-tabs.uxd-tabs6 { display: grid !important; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; overflow: visible !important; padding: 2px 0 6px; }   /* v234h4 (D28-14 a): 6 tabs in front, no sideways scroll */
+@media (min-width: 700px) { #dash2 .d2-tabs.uxd-tabs6 { grid-template-columns: repeat(6, minmax(0, 1fr)); } }
+#dash2 .uxd-tabs6 .d2-tab { flex: none; width: 100%; min-width: 0; min-height: 44px; padding: 4px 4px; border-radius: 10px; white-space: normal; word-break: normal; overflow-wrap: normal; hyphens: none; line-height: 1.15; font-size: .88rem; text-align: center; }
+#dash2 .uxd-tabs6 .d2-tab.on { background: #1B3F6B; border-color: #1B3F6B; color: #fff; box-shadow: inset 0 -3px 0 #C9A227; }
 #dash2 #d2-ref { background: #fff !important; color: #1B4F8A !important; border: 1px solid #1B4F8A !important; }
 html.uxh1-big #dash2 .d2-bar { flex-wrap: wrap; }
 html.uxh1-big #dash2 .d2-per { flex: 1 1 100% !important; width: 100% !important; max-width: 100% !important; }
@@ -20547,7 +20552,7 @@ html.uxh1-big #stock-tab .r21c-findrow > .r21c-cam-in.af-primary { flex: 1 1 aut
 .uxl-r[hidden] { display: none !important; }
 .uxl-n { font-size: .9rem; color: #4A5568; margin: 4px 0; }
 /* ---------- B7 Orders ---------- */
-html.mtb-on:not(.mtb-pick):not(.mtb-make) #cam-btn, html.mtb-on:not(.mtb-pick):not(.mtb-make) #scan-hint-text { display: none !important; }
+html.mtb-on:not(.mtb-pick):not(.mtb-make) #scan-hint-text { display: none !important; }   /* v234h4 (D28-14 d): the camera inside the scan box shows again (uxh4-css) */
 #pick-tab .mtb-wait { display: none !important; }
 #pick-tab .hp56-q { font-size: 0 !important; min-width: 64px; }
 #pick-tab .hp56-q::after { content: 'Help'; font-size: .95rem; font-weight: 700; }
@@ -20664,7 +20669,7 @@ html.mtb-on:not(.mtb-pick):not(.mtb-make) #cam-btn, html.mtb-on:not(.mtb-pick):n
         o = o || {}; UX.lists[id] = { rows: rows, cap: cap, o: o };
         var filters = (o.fk || []).map(function (k) { return { k: k[0], l: k[1], opts: uniq(rows.map(function (r) { return (r.f || {})[k[0]]; })).map(function (v) { return [v, v]; }) }; });
         var bar = W.uxBarHtml({ id: id, label: o.label, search: o.ph || 'Search this list', filters: filters, sort: o.sort, exp: [['xlsx', 'Excel'], ['csv', 'CSV']], imp: o.imp || '', count: 'Showing ' + N(Math.min(cap, rows.length)) + ' of ' + N(rows.length) });
-        return bar + '<div class="uxl" data-uxl="' + E(id) + '">' + rows.map(function (r, i) { return '<div class="uxl-r" data-uxl-i="' + i + '"' + (i >= cap ? ' hidden' : '') + '>' + r.html + '</div>'; }).join('') + '</div><div class="uxl-more" data-uxl-more="' + E(id) + '"></div>';
+        return bar + (rows.length ? '' : '<p class="uxl-empty">' + E(o.empty || 'Nothing to show here yet.') + '</p>') + '<div class="uxl" data-uxl="' + E(id) + '">' + rows.map(function (r, i) { return '<div class="uxl-r" data-uxl-i="' + i + '"' + (i >= cap ? ' hidden' : '') + '>' + r.html + '</div>'; }).join('') + '</div><div class="uxl-more" data-uxl-more="' + E(id) + '"></div>';
     };
     function listMatches(id) {
         var L = UX.lists[id], s = st(id); if (!L) return [];
@@ -20692,6 +20697,7 @@ html.mtb-on:not(.mtb-pick):not(.mtb-make) #cam-btn, html.mtb-on:not(.mtb-pick):n
         var txt = 'Showing ' + N(show) + ' of ' + N(m.length) + (filt ? ' matching (' + N(L.rows.length) + ' in all)' : '');
         var n = bar.querySelector('[data-uxt="n"]'); if (n && n.textContent !== txt) n.textContent = txt;
         var more = D.querySelector('[data-uxl-more="' + id + '"]'), mh = show < m.length ? '<button type="button" class="uxt-b" data-uxt="all" data-id="' + E(id) + '">Show all ' + N(m.length) + '</button>' : '';
+        if (!m.length && L.rows.length) mh = '<p class="uxl-empty">No match. Clear the search or a filter to see the list again.</p>';   /* v234h4: one plain sentence */
         if (more && more.innerHTML !== mh) more.innerHTML = mh;
     }
     function listExp(kind, id) {
@@ -20708,7 +20714,7 @@ html.mtb-on:not(.mtb-pick):not(.mtb-make) #cam-btn, html.mtb-on:not(.mtb-pick):n
         var rows = w.map(function (r) {
             var ref = r.order_ref || r.order_key, sum = String(r.summary_text || '');
             var card = (sum && typeof W.afCard === 'function') ? W.afCard({ title: sum }, { compact: true }) : '<small>' + E(sum) + '</small>';
-            var html = '<div role="button" tabindex="0" class="mtb-li uxo-li' + (r.overdue ? ' mtb-li-late' : '') + '" data-mtb="lrow" data-key="' + E(r.order_key) + '"><b>' + E(ref) + '</b>' + (r.overdue ? '<span class="mtb-chip">Late</span>' : '') + (typeof W.mtbTypeBadge === 'function' ? W.mtbTypeBadge(r) : '') +
+            var html = '<div role="button" tabindex="0" class="mtb-li uxo-li' + (r.overdue ? ' mtb-li-late' : '') + '" data-mtb="lrow" data-key="' + E(r.order_key) + '"><b class="uxo-ref">' + (W.uxCode ? W.uxCode(ref) : E(ref)) + '</b>' + (W.afCopyBtn ? W.afCopyBtn(ref, 'order number') : '') + (r.overdue ? '<span class="mtb-chip">Late</span>' : '') + (typeof W.mtbTypeBadge === 'function' ? W.mtbTypeBadge(r) : '') +
                 card + '<small>' + E(r.channel || '') + '</small>' + (typeof shipHtml === 'function' ? shipHtml(r) : '') + '</div>';
             return { html: html, q: ref + ' ' + sum + ' ' + (r.channel || '') + ' ' + (r.bill_no || ''), f: { ch: r.channel || 'Other', late: r.overdue ? 'Late' : 'On time' }, at: String(r.created_at || ''),
                 csv: { Order: ref, Channel: r.channel || '', Late: r.overdue ? 'yes' : '', Items: sum, Waiting_since: r.created_at || '' } };
@@ -20746,11 +20752,8 @@ html.mtb-on:not(.mtb-pick):not(.mtb-make) #cam-btn, html.mtb-on:not(.mtb-pick):n
         var ids = al.map(function (t) { return t[0]; }), main = MAIN.filter(function (k) { return ids.indexOf(k) >= 0; }), det = DET.filter(function (k) { return ids.indexOf(k) >= 0; });
         if (MAIN.indexOf(tab) >= 0) UX.lastMain = tab;
         var b = function (k, cls) { return '<button type="button" role="tab" class="d2-tab' + (k === tab ? ' on' : '') + (cls ? ' ' + cls : '') + '" aria-selected="' + (k === tab) + '" data-tab="' + k + '">' + e(NAMES[k] || k) + '</button>'; };
-        if (DET.indexOf(tab) >= 0 || !main.length) {
-            return '<div class="uxd-detbar">' + (main.length ? '<button type="button" class="d2-tab" data-tab="' + (main.indexOf(UX.lastMain) >= 0 ? UX.lastMain : main[0]) + '">&larr; Dashboard</button>' : '') + '<h3>Details</h3></div>' +
-                '<div class="d2-tabs" role="tablist" aria-label="Details">' + det.map(function (k) { return b(k); }).join('') + '</div>';
-        }
-        return '<div class="d2-tabs" role="tablist" aria-label="Dashboard tabs">' + main.map(function (k) { return b(k); }).join('') + (det.length ? '<button type="button" class="d2-tab uxd-det" data-tab="' + det[0] + '" aria-label="Details: overview, restock list, insights">Details</button>' : '') + '</div>';
+        var rest = ids.filter(function (k) { return MAIN.indexOf(k) < 0 && DET.indexOf(k) < 0; });   /* v234h4 (D28-14 a): no Details button - all tabs in front, one grid */
+        return '<div class="d2-tabs uxd-tabs6" role="tablist" aria-label="Dashboard tabs">' + main.concat(det, rest).map(function (k) { return b(k); }).join('') + '</div>';
     };
     W.uxDashHead = function (tab, spec, t) {
         if (MAIN.indexOf(tab) < 0 || !t) return '';
@@ -20759,7 +20762,7 @@ html.mtb-on:not(.mtb-pick):not(.mtb-make) #cam-btn, html.mtb-on:not(.mtb-pick):n
         var rows = (spec && spec.rows) || [], hl = '';
         if (tab === 'sales') { var best = null; rows.forEach(function (r) { if (r.sku && (!best || Number(r.units) > Number(best.units))) best = r; }); hl = t.units + ' units sold in ' + t.per + (t.sales !== '-' && t.sales !== '…' ? ', worth ' + t.sales : '') + '.' + (best ? ' Best seller: ' + (best.name || best.sku) + '.' : ''); }
         else if (tab === 'inventory') hl = (t.sk ? N(t.sk.inStock) + ' products in stock, ' + N(t.sk.low) + ' low, ' + N(t.sk.out) + ' out of stock.' : 'Stock right now, one row per product.');
-        else hl = t.make + ' products to make now (' + t.makeQty + ' units). The restock list for bought items is in Details.';
+        else hl = t.make + ' products to make now (' + t.makeQty + ' units). The restock list for bought items is in the Restock list tab.';
         return h + '<div class="uxd-hl" id="uxd-hl">' + E(hl) + '</div>';
     };
 
@@ -20917,6 +20920,103 @@ html.mtb-on:not(.mtb-pick):not(.mtb-make) #cam-btn, html.mtb-on:not(.mtb-pick):n
     W.addEventListener('load', wrapAll);
 })();
 /* UXH2-END */
+</script>
+<style id="uxh4-css">
+/* UXH4 v234h4 (founder phone check of v234h3, D28-14). White, navy, thin gold, Arial. */
+/* B one rule for codes: SKU / ASIN / order no. wrap (at - _ / first, wbr), never spill, never clipped */
+.d2-sk, .afc-id b, .uxo-ref, .stock-asin, .idc-s, .idc-a, .mto-ids b, .d2-c0, .d2-c0 * { overflow-wrap: anywhere; word-break: normal; }
+.content td, .content th { overflow-wrap: break-word; word-break: normal; }
+.b4-card, .uxo-li, .mtb-li, .d4-li, .uxl-r, .afc, .mto-card, .ful-r2, .ful-sum, .mtb-sheet, .d4-sheet, .b2-sheet, .ful-box, .e1x-sheet, .mto-tb-box, #b5-s-head, .uxt-n, .uxl-n { overflow-wrap: anywhere; word-break: normal; min-width: 0; }
+.afc .afc-l1, .afc .afc-l3, .afc .afc-id { min-width: 0; max-width: 100%; }
+#b4-today .r21-c > .b4-chips { min-width: 0; overflow: visible; }
+#b4-today .r21-c > .b4-chips .b4-chip { white-space: normal; max-width: 100%; overflow-wrap: anywhere; }
+#stock-list .r21c-row .idc-c .idc-r { flex-wrap: wrap; white-space: normal; overflow: visible; }
+.uxt-pv td { overflow-wrap: anywhere; }
+.w3-tile { min-width: 0; }
+.w3-tile .w3-tl { white-space: normal; min-width: 0; }   /* a move label may take 2 lines (between words) instead of sticking out */
+@media (max-width: 359px) { .w3-tile { gap: 4px; padding: 4px; } }   /* 320 px: room for the longest word (Remove) in 3 columns */
+.uxt-fh .r41e-morep > *, .uxt-fh .r41e-row > * { min-width: 0; max-width: 100%; box-sizing: border-box; }
+.uxt-fh .r41e-find { flex-wrap: wrap; max-width: 100%; }
+.uxt-fh .r41e-find input, .uxt-fh select { min-width: 0; max-width: 100%; box-sizing: border-box; }
+.uxt-fh .r41e-find input { flex: 1 1 8rem; width: auto; }
+.uxo-li .afc-cp { display: inline-flex; align-items: center; justify-content: center; min-width: 44px; min-height: 44px; margin: -10px 0; padding: 0; border: 0; border-radius: 8px; background: transparent; color: #1B4F8A; vertical-align: middle; cursor: pointer; }
+.uxo-li .afc-cp.afc-ok { color: #1E7B3A; }
+/* never clip silently: the Dashboard status line wraps; on a phone or at big text the period choice gets its own full row */
+#dash2 .d2-st, html.ds1-on #dash2 .d2-st { white-space: normal !important; overflow: visible !important; text-overflow: clip !important; flex-wrap: wrap; }
+@media (max-width: 430px) { #dash2 .d2-bar { flex-wrap: wrap !important; } #dash2 .d2-bar .d2-per { flex: 1 1 100% !important; width: 100% !important; max-width: none !important; } }
+html.uxh1-big #dash2 .d2-bar { flex-wrap: wrap !important; }
+html.uxh1-big #dash2 .d2-bar .d2-per { flex: 1 1 100% !important; width: 100% !important; max-width: none !important; }
+/* C frozen header: table boxes scroll both ways inside the visible page; the heading row stays (sticky), the corner above both */
+.content .d2-scroll, .a12-tw, .rm-tablewrap, .bl13-scroll { overflow: auto !important; max-height: var(--uxh4-boxh, calc(100dvh - 240px)) !important; overscroll-behavior-x: contain; overscroll-behavior-y: auto !important; touch-action: pan-x pan-y; -webkit-overflow-scrolling: touch; }
+#dash2 .d2-scroll, .r42o-dt .d2-scroll, html.screens2-on #lh-list { overscroll-behavior-y: auto !important; }   /* v234h5 (review C1): at the box top / bottom a swipe moves the page on (no double-scroll trap) */
+.content .d2-scroll .d2-t thead tr:first-child th, .a12-tw .a12-t thead th, .bl13-scroll thead th { position: sticky; top: var(--uxh4-hd, 0px) !important; z-index: 2; }
+.content .d2-scroll .d2-t thead tr:first-child th.d2-c0, .a12-tw .a12-t thead tr > :first-child, .bl13-scroll thead tr > :first-child { left: 0; z-index: 3 !important; }
+.rm-tablewrap .rm-table tr:first-child > th { position: sticky; top: var(--uxh4-hd, 0px); z-index: 2; background: #F1F5FA; border-bottom: 1px solid #C9D3E0; }
+.rm-tablewrap .rm-table tr:first-child > th:first-child { left: 0; z-index: 3; }
+/* C root cause on the Dashboard tables: the filter row (e1x-fr) was sticky at top 0 too (an id rule beat its 'static') and, drawn later, covered
+   the heading row on the way down. It scrolls away now; only the heading row is frozen. */
+.d2-t thead tr.e1x-fr th, #dash2 .d2-t thead tr.e1x-fr th, .r42o-dt .d2-t thead tr.e1x-fr th { position: static !important; }
+/* D Orders: the camera inside the top scan / search box (same openCamera as the big Scan); outline, 44 px; the big Scan stays the primary */
+html.mtb-on:not(.mtb-pick):not(.mtb-make) #cam-btn { display: flex !important; background: #fff !important; border: 1.5px solid #1B4F8A !important; width: 44px; height: 44px; min-width: 44px; }
+html.mtb-on:not(.mtb-pick):not(.mtb-make) #cam-btn svg { fill: #1B4F8A !important; }
+/* E empty / no-match lines and a calm block while a table area is still empty */
+.uxl-empty { margin: 8px 0; padding: 10px 12px; border: 1px dashed #C9D3E0; border-radius: 8px; color: #4A5568; background: #fff; font-size: .95rem; }
+@media (min-width: 700px) and (max-width: 959px) { html.uxh1-big #dash2 .d2-tabs.uxd-tabs6 { grid-template-columns: repeat(3, minmax(0, 1fr)); } }   /* v234h5: landscape phone at big text - 3 x 2, no tab label cut */
+#d2-res:empty, #stock-list:empty { min-height: 40vh; border-radius: 10px; background: repeating-linear-gradient(180deg, #F4F6FA 0, #F4F6FA 44px, #fff 44px, #fff 52px); }
+/* E 44 px tap targets for the small toolbar / tab / chip buttons */
+.uxt-b, .uxt-sel, .uxt-q, #dash2 .d2-tab, #dash2 .d2-btn, .d4-chip, .mtb-chipb { min-height: 44px; }
+/* E desktop: up to 1200 px wide, tables use the full width (sheets keep their own width) */
+@media (min-width: 1024px) {
+  .app { max-width: 1200px; }
+  .tab-nav { max-width: 1200px; }
+  .content .d2-scroll > table, .a12-tw > table, .rm-tablewrap > table { min-width: 100%; }
+}
+</style>
+<script id="uxh4-js">
+/* UXH4-BEGIN v234h4 (D28-14 c): the table box height (visible page, top bar and bottom bar off) and the heading row held at the visible top when the
+   page itself is scrolled past the box top. Display only: reads sizes, writes two CSS variables. No scan / pick / PIN / offline / label code. */
+(function () {
+    'use strict';
+    var W = window, D = document;
+    var UX = W.UXH4 = { version: 'h4', stats: { boxh: 0, hd: 0, runs: 0 } };
+    var BOX = '.content .d2-scroll, .a12-tw, .rm-tablewrap, .bl13-scroll';
+    function scroller(el) {
+        var a = el.parentElement;
+        while (a && a !== D.body && a !== D.documentElement) { var cs = getComputedStyle(a); if (/(auto|scroll)/.test(cs.overflowY) && a.scrollHeight > a.clientHeight + 1) return a; a = a.parentElement; }
+        return null;
+    }
+    function boxH() {
+        var c = D.querySelector('.content'); if (!c || !c.getClientRects().length) return;
+        var nav = D.getElementById('tab-nav'), navTop = innerHeight;
+        if (nav && nav.getClientRects().length) { var r = nav.getBoundingClientRect(); if (r.top > 0 && r.top < innerHeight) navTop = r.top; }
+        var cr = c.getBoundingClientRect(), top = Math.max(0, cr.top), bot = Math.min(cr.bottom, navTop);
+        var vis = bot - top, keep = Math.max(96, Math.round(vis * 0.15)), v = Math.round(Math.max(120, Math.min(260, vis - 96), vis - keep)) + 'px', de = D.documentElement;   /* v234h5 (review C1): >= 96 px of page stays to drag */
+        if (de.style.getPropertyValue('--uxh4-boxh') !== v) { de.style.setProperty('--uxh4-boxh', v); UX.stats.boxh++; }
+    }
+    function heads() {
+        UX.stats.runs++;
+        [].forEach.call(D.querySelectorAll(BOX), function (b) {
+            if (!b.getClientRects().length) return;
+            var s = scroller(b), off = 0;
+            if (s) {
+                var br = b.getBoundingClientRect(), sr = s.getBoundingClientRect(), hr = b.querySelector('thead tr, tr');
+                var hh = hr ? hr.getBoundingClientRect().height : 0;
+                off = Math.round(Math.max(0, Math.min(sr.top - br.top, b.clientHeight - hh - 8)));
+            }
+            var v = off > 0 ? off + 'px' : '';
+            if (b.style.getPropertyValue('--uxh4-hd') !== v) { if (v) b.style.setProperty('--uxh4-hd', v); else b.style.removeProperty('--uxh4-hd'); UX.stats.hd++; }
+        });
+    }
+    var raf = 0;
+    function soon() { if (raf) return; raf = (W.requestAnimationFrame || setTimeout)(function () { raf = 0; try { heads(); } catch (e) { } }); }
+    W.uxHeads = function () { try { boxH(); heads(); } catch (e) { } };
+    D.addEventListener('scroll', soon, { capture: true, passive: true });
+    W.addEventListener('resize', function () { try { boxH(); } catch (e) { } soon(); });
+    D.addEventListener('touchend', soon, { capture: true, passive: true });
+    function start() { W.uxHeads(); setInterval(function () { if (D.querySelector('.content .d2-scroll, .a12-tw, .rm-tablewrap, .bl13-scroll')) W.uxHeads(); }, 900); }   /* v234h5 (review 10): only while a table box exists */
+    if (D.readyState === 'loading') D.addEventListener('DOMContentLoaded', start); else start();
+})();
+/* UXH4-END */
 </script>
 </body>
 </html>
