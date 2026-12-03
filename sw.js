@@ -151,7 +151,8 @@
 // v127 (2026-12-03): for App v234h6 (v234h6 = v234h5 + security fixes: sign-in ends at app open after 30 days (staff) / 7 days (Admin, Supervisor), CDN decoder spare is integrity-checked, scan log escaping; SW v127 opens offline on hosts that redirect index.html). Changed here: cache name; the app page is fetched as ./ and redirected answers are copied (B1).
 // v128 (2026-12-03): for App v234h7 (v234h7 = v234h6 + APP27-2: undo one stock spreadsheet upload, full product + SKU + ASIN on order lists, table search / columns / export). Changed here: cache name only.
 // v129 (2026-12-03): for App v234h9 (v234h9 = v234h7 + ORD27: source badge, What is waiting and why, one-tap close and undo). Changed here: cache name only.
-const CACHE_NAME = 'artzfolio-oms-shell-v129';
+// v130 (2026-12-03): for App v234h10 (v234h10 = v234h9 + AUTH3 stage 2: owner can pair a device; unpaired devices behave as before). Changed here: cache name only.
+const CACHE_NAME = 'artzfolio-oms-shell-v130';
 const OPTIONAL_FILES = ['./zxing_reader_3.1.4.js', './zxing_reader_3.1.4.wasm'];
 const SHELL_FILES = ['./index.html', './manifest.json', './icon.svg'];
 
