@@ -148,18 +148,27 @@
 // v121 (2026-11-28, v43l): cache name bumped for App v234g10 (v43l = v234g10 (v234g9 + a plain line when a scanned product also waits to be picked in that order: scan the pick slip, or open the order card / scan its TO MAKE code) + Admin v2.93c unchanged). Nothing else changed.
 // v124 (2026-11-28, v234h3): cache name bumped for App v234h3 (v234h3 = v234h2 + review fixes (CSV formula guard, every Stock filter and sort back, import preview rows); v234h2 = v234h1 (scroll, product card) + UX rescue part 2 (Today / Stock / Dashboard simplified, one list toolbar, one scan, Arial only) + review C1 C2 L1-L4 + Admin v2.93c unchanged). Nothing else changed.
 // v126 (2026-11-28, v234h5): cache name bumped for App v234h5 (v234h5 = v234h4 + table boxes no longer trap the page (>= 96 px to drag, swipes chain at the box ends); v234h4 = v234h3 + founder phone check (6 dashboard tabs in front, SKU / ASIN / order no. wrap, frozen table headings, camera in the Orders scan box, order-number copy, desktop 1200 px); v234h3 = v234h2 + review fixes (CSV formula guard, every Stock filter and sort back, import preview rows); v234h2 = v234h1 (scroll, product card) + UX rescue part 2 (Today / Stock / Dashboard simplified, one list toolbar, one scan, Arial only) + review C1 C2 L1-L4 + Admin v2.93c unchanged). Nothing else changed.
-const CACHE_NAME = 'artzfolio-oms-shell-v126';
+// v127 (2026-12-03): for App v234h6 (v234h6 = v234h5 + security fixes: sign-in ends at app open after 30 days (staff) / 7 days (Admin, Supervisor), CDN decoder spare is integrity-checked, scan log escaping; SW v127 opens offline on hosts that redirect index.html). Changed here: cache name; the app page is fetched as ./ and redirected answers are copied (B1).
+const CACHE_NAME = 'artzfolio-oms-shell-v127';
 const OPTIONAL_FILES = ['./zxing_reader_3.1.4.js', './zxing_reader_3.1.4.wasm'];
 const SHELL_FILES = ['./index.html', './manifest.json', './icon.svg'];
+
+// v127: Cloudflare Pages answers /index.html with a 308 to the folder root. A "redirected" response may not be handed to a page
+// load, so the app page is fetched as './' (kept under the key './index.html') and any redirected answer is copied into a plain one.
+function fetchPathFor(key) { return key === './index.html' ? './' : key; }
+function plainCopy(r) {
+  if (!r.redirected) return Promise.resolve(r);
+  return r.blob().then(function (body) { return new Response(body, { status: r.status, statusText: r.statusText, headers: r.headers }); });
+}
 
 self.addEventListener('install', function (event) {
   event.waitUntil(
     caches.open(CACHE_NAME).then(function (cache) {
       return Promise.all(SHELL_FILES.map(function (f) {
-        return fetch(new Request(f, { cache: 'reload' })).then(function (r) { if (!r.ok) throw new Error('shell file ' + f + ' ' + r.status); return cache.put(f, r); });
+        return fetch(new Request(fetchPathFor(f), { cache: 'reload' })).then(function (r) { if (!r.ok) throw new Error('shell file ' + f + ' ' + r.status); return plainCopy(r).then(function (c) { return cache.put(f, c); }); });
       })).then(function () {
         return Promise.all(OPTIONAL_FILES.map(function (f) {
-          return fetch(new Request(f, { cache: 'reload' })).then(function (r) { if (r.ok) return cache.put(f, r); }).catch(function () {});
+          return fetch(new Request(f, { cache: 'reload' })).then(function (r) { if (r.ok) return plainCopy(r).then(function (c) { return cache.put(f, c); }); }).catch(function () {});
         }));
       });
     }).then(function () { return self.skipWaiting(); })
@@ -203,12 +212,14 @@ self.addEventListener('fetch', function (event) {
   // the next successful load) with a cache fallback for genuinely offline.
   event.respondWith(
     fetch(event.request.url, { cache: 'no-cache', credentials: 'same-origin' }).then(function (resp) {
+      // v127: a page load that the host redirected is passed to the browser as a redirect, so the address stays right.
+      if (resp.redirected && event.request.mode === 'navigate' && resp.url && resp.url !== url) return Response.redirect(resp.url, 302);
       var key = cacheKeyFor(url);
-      if (key && resp && resp.status === 200 && resp.type === 'basic') {
+      if (key && resp && resp.status === 200 && resp.type === 'basic' && (!resp.redirected || cacheKeyFor(resp.url) === key)) {
         var copy = resp.clone();
-        event.waitUntil(caches.open(CACHE_NAME).then(function (cache) { return cache.put(key, copy); }).catch(function () {}));
+        event.waitUntil(plainCopy(copy).then(function (c) { return caches.open(CACHE_NAME).then(function (cache) { return cache.put(key, c); }); }).catch(function () {}));
       }
-      return resp;
+      return plainCopy(resp);
     }).catch(function () {
       var key2 = cacheKeyFor(url);
       return caches.match(key2 || event.request, { ignoreSearch: true }).then(function (cached) {
