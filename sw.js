@@ -150,7 +150,8 @@
 // v126 (2026-11-28, v234h5): cache name bumped for App v234h5 (v234h5 = v234h4 + table boxes no longer trap the page (>= 96 px to drag, swipes chain at the box ends); v234h4 = v234h3 + founder phone check (6 dashboard tabs in front, SKU / ASIN / order no. wrap, frozen table headings, camera in the Orders scan box, order-number copy, desktop 1200 px); v234h3 = v234h2 + review fixes (CSV formula guard, every Stock filter and sort back, import preview rows); v234h2 = v234h1 (scroll, product card) + UX rescue part 2 (Today / Stock / Dashboard simplified, one list toolbar, one scan, Arial only) + review C1 C2 L1-L4 + Admin v2.93c unchanged). Nothing else changed.
 // v127 (2026-12-03): for App v234h6 (v234h6 = v234h5 + security fixes: sign-in ends at app open after 30 days (staff) / 7 days (Admin, Supervisor), CDN decoder spare is integrity-checked, scan log escaping; SW v127 opens offline on hosts that redirect index.html). Changed here: cache name; the app page is fetched as ./ and redirected answers are copied (B1).
 // v128 (2026-12-03): for App v234h7 (v234h7 = v234h6 + APP27-2: undo one stock spreadsheet upload, full product + SKU + ASIN on order lists, table search / columns / export). Changed here: cache name only.
-const CACHE_NAME = 'artzfolio-oms-shell-v128';
+// v129 (2026-12-03): for App v234h9 (v234h9 = v234h7 + ORD27: source badge, What is waiting and why, one-tap close and undo). Changed here: cache name only.
+const CACHE_NAME = 'artzfolio-oms-shell-v129';
 const OPTIONAL_FILES = ['./zxing_reader_3.1.4.js', './zxing_reader_3.1.4.wasm'];
 const SHELL_FILES = ['./index.html', './manifest.json', './icon.svg'];
 
