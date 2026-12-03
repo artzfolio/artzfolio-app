@@ -4007,7 +4007,7 @@ button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-vis
 </style>
 </head>
 <body>
-<div class="ver-corner" id="verCornerBadge">v234h7</div>
+<div class="ver-corner" id="verCornerBadge">v234h9</div>
 <!-- v112: the full-screen SKU page (opened by a12OpenSku) -->
 <div class="a12-skupage" id="a12-skupage"><div class="a12-sphead"><button type="button" onclick="a12CloseSku()">&larr; Back</button><div id="a12-sp-title" style="flex:1"></div><button type="button" onclick="shOpen('sku')" aria-label="Share this product page">&#128228; Share</button></div><div class="a12-spbody" id="a12-sp-body"></div></div>
 <!-- v63: Gap 2 — offline write-queue indicator. Hidden (display:none) unless
@@ -5228,7 +5228,7 @@ button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-vis
 
             <!-- Version -->
             <div class="ver-badge">
-                <div class="ver-name">&#128230; ArtzFolio Super App v234h7</div>
+                <div class="ver-name">&#128230; ArtzFolio Super App v234h9</div>
                 <div class="ver-sub">Tap the button below to see what is new in this version.</div>
                 <button class="settings-btn" style="min-height:46px" onclick="wnOpen()">What is new and what is done</button>
             </div>
@@ -21278,6 +21278,212 @@ html.mtb-on:not(.mtb-pick):not(.mtb-make) #cam-btn svg { fill: #1B4F8A !importan
     if (D.readyState === 'loading') D.addEventListener('DOMContentLoaded', start); else start();
 })();
 /* AF272-END */
+</script>
+<style id="ord27-css">
+.ord27-open{display:block;width:100%;margin:8px 0}
+#ord27-sheet{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:9000;overflow-y:auto;padding:12px}
+#ord27-sheet[hidden]{display:none}
+.ord27-box{background:#fff;color:#1a1a1a;border-radius:12px;max-width:640px;margin:0 auto;padding:12px}
+.ord27-head,.ord27-li{display:flex;gap:8px;align-items:center;justify-content:space-between}
+.ord27-li{border-top:1px solid #eee;padding:8px 0}
+.ord27-sec{margin-top:10px}
+.ord27-sec summary{cursor:pointer;min-height:44px;line-height:44px}
+.ord27-dim{color:#666;font-size:13px}
+.ord27-msg{min-height:20px;font-weight:600;margin:6px 0}
+.ord27-b{min-height:44px;padding:8px 14px;border:1px solid #bbb;border-radius:8px;background:#f5f5f5;color:#1a1a1a;font:inherit;cursor:pointer}
+.ord27-go{background:#1b5e20;border-color:#1b5e20;color:#fff;display:block;margin-top:8px}
+.ord27-prev{background:#fff8e1;border-radius:8px;padding:10px;margin-bottom:8px}
+.ord27-date{min-height:40px}
+.ord27-bdg{display:inline-block;border-radius:10px;padding:1px 8px;font-size:12px;margin-left:4px;border:1px solid #bbb;color:#333;background:#f1f1f1}
+.ord27-f{background:#e3f2fd;border-color:#90caf9}
+.ord27-a{background:#e8f5e9;border-color:#a5d6a7}
+</style>
+<script id="ord27-js">
+/* ORD27-BEGIN: source badge + "What is waiting and why". Reads ord27_waiting_v1; every change goes through a typed-PIN database call.
+   No pick, reserve or scan decision in the app is changed. */
+(function () {
+    'use strict';
+    var W = window, D = (typeof document !== 'undefined') ? document : null;
+    var O = W.ORD27 = { version: '27.1', data: null, at: 0, badges: {}, busy: false, noDb: false, prev: null, msg: '' };
+    function E(x) { return String(x == null ? '' : x).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;'); }
+    var ORDER = ['CANCELLED', 'SHIPPED', 'PART_SHIPPED', 'WAIT_AOMS', 'CHECK', 'PICK', 'MAKE'];
+    var REASON = {
+        CANCELLED: ['Cancelled on Amazon', 'Close it. If something is already picked, put it back on the shelf first.', 'Close as cancelled'],
+        SHIPPED: ['Amazon says shipped, not scanned', 'Check it has really left, then confirm.', 'Confirm it left'],
+        PART_SHIPPED: ['Partly shipped on Amazon', 'Scan the rest when it is packed.', ''],
+        WAIT_AOMS: ['Waiting for the AOMS stamp', 'Stamp it in AOMS. Picking starts after the stamp.', ''],
+        CHECK: ['To check', 'Decide stock or make in the Order Center.', ''],
+        PICK: ['To pick', 'Pick and scan.', ''],
+        MAKE: ['To make', 'Make and scan the back label.', '']
+    };
+    O.age = function (d) { d = Number(d) || 0; return d <= 0 ? 'today' : (d === 1 ? '1 day' : d + ' days'); };
+    O.groups = function (rows) {
+        var by = {}, out = [];
+        (rows || []).forEach(function (r) {
+            var k = r.reason + '|' + r.order_ref, g = by[k];
+            if (!g) { g = by[k] = { reason: r.reason, ref: r.order_ref, amz: r.amazon_order_no, badge: r.badge, channel: r.channel, age: Number(r.age_days) || 0, lines: 0, units: 0 }; out.push(g); }
+            g.lines++; g.units += Number(r.qty_ordered) || 0; g.age = Math.max(g.age, Number(r.age_days) || 0);
+        });
+        return out;
+    };
+    O.batches = function (rows) {
+        var by = {}, out = [];
+        (rows || []).forEach(function (r) {
+            if (!r.batch_ok) return;
+            var k = r.day + '|' + r.batch_label, g = by[k];
+            if (!g) { g = by[k] = { day: r.day, batch: r.batch_label, orders: {}, units: 0, age: Number(r.age_days) || 0 }; out.push(g); }
+            g.orders[r.order_ref] = 1; g.units += Number(r.qty_ordered) || 0;
+        });
+        out.forEach(function (g) { g.n = Object.keys(g.orders).length; });
+        return out.sort(function (a, b) { return String(a.day).localeCompare(String(b.day)); });
+    };
+    function badge(b) { return '<span class="ord27-bdg ord27-' + (b === 'AOMS' ? 'a' : (b === 'Typed' ? 't' : 'f')) + '">' + E(b) + '</span>'; }
+    O.previewText = function (p) {
+        return p.orders + ' order' + (p.orders === 1 ? '' : 's') + ' (' + p.units + ' piece' + (p.units === 1 ? '' : 's') + ') will be marked as left. ' + p.with_stock_out +
+            ' take stock from their held bin. ' + p.no_stock_change + ' change no stock (nothing was held: count those products). ' + p.skipped +
+            ' left alone (partly scanned or partly held).' + (p.capped ? ' There are more: run it again afterwards.' : '');
+    };
+    function prevHtml(key) {
+        var p = O.prev; if (!p || p.key !== key) return '';
+        if (p.busy) return '<div class="ord27-prev">Counting&hellip;</div>';
+        return '<div class="ord27-prev">' + E(O.previewText(p.res)) + (p.res.orders > 0 ? '<button type="button" class="ord27-b ord27-go" data-ord27="apply">Yes, ' + p.res.orders + ' order' + (p.res.orders === 1 ? ' has' : 's have') + ' left</button>' : '') + '</div>';
+    }
+    O.html = function (data) {
+        var h = '', gs = O.groups(data.rows);
+        if ((data.total || 0) > (data.rows || []).length) h += '<p class="ord27-dim">Showing the oldest ' + data.rows.length + ' of ' + E(data.total) + ' lines.</p>';
+        if (!gs.length) h += '<p class="ord27-dim">Nothing is waiting.</p>';
+        ORDER.forEach(function (k) {
+            var l = gs.filter(function (g) { return g.reason === k; }); if (!l.length) return;
+            var R = REASON[k], open = k === 'CANCELLED' || k === 'SHIPPED';
+            h += '<details class="ord27-sec"' + (open ? ' open' : '') + '><summary><b>' + R[0] + '</b> (' + l.length + ')</summary><p class="ord27-dim">' + R[1] + '</p>' +
+                l.map(function (g) {
+                    return '<div class="ord27-li"><div><b>' + E(g.ref) + '</b> ' + badge(g.badge) + '<div class="ord27-dim">' + E(g.channel) + ' &middot; ' + g.units + ' pc &middot; waiting ' + O.age(g.age) + '</div></div>' +
+                        (R[2] && g.amz ? '<button type="button" class="ord27-b" data-ord27="confirm" data-id="' + E(g.amz) + '">' + R[2] + '</button>' : '') + '</div>';
+                }).join('') + '</details>';
+        });
+        var bs = O.batches(data.rows);
+        if (bs.length) {
+            h += '<details class="ord27-sec"><summary><b>This batch has left</b> (Amazon cannot report these)</summary>' + bs.map(function (b, i) {
+                var key = b.day + '|' + b.batch;
+                return '<div class="ord27-li"><div><b>' + E(b.batch) + '</b><div class="ord27-dim">' + E(b.day) + ' &middot; ' + b.n + ' orders &middot; ' + b.units + ' pc</div></div>' +
+                    '<button type="button" class="ord27-b" data-ord27="preview" data-day="' + E(b.day) + '" data-batch="' + E(b.batch) + '">This batch has left</button></div>' + prevHtml(key);
+            }).join('') + '<div class="ord27-li"><div><b>Old clean-up</b><div class="ord27-dim">Everything of this kind entered before a date. Nothing is deleted.</div>' +
+                '<input type="date" class="ord27-date" aria-label="Entered before"></div><button type="button" class="ord27-b" data-ord27="old">Preview</button></div>' + prevHtml('OLD') + '</details>';
+        }
+        var done = data.done || [];
+        if (done.length) {
+            var runs = {};
+            h += '<details class="ord27-sec"><summary><b>Closed recently</b> (' + done.length + ')</summary>' + done.map(function (a) {
+                var many = a.via === 'BATCH' || a.via === 'OLD', all = '';
+                if (many && !runs[a.run_id]) { runs[a.run_id] = 1; all = '<button type="button" class="ord27-b" data-ord27="undorun" data-id="' + E(a.run_id) + '">Undo this whole batch (24 hours)</button>'; }
+                var what = a.kind === 'CANCEL' ? 'cancelled' : (a.kind === 'DISPATCH' ? 'sent, stock taken' : 'sent, no stock change');
+                return all + '<div class="ord27-li"><div><b>' + E(a.order_ref) + '</b><div class="ord27-dim">' + what + ' &middot; ' + (a.via === 'AUTO' ? 'automatic' : 'by hand') + ' &middot; ' + E(String(a.created_at).slice(0, 10)) + '</div></div>' +
+                    '<button type="button" class="ord27-b" data-ord27="undo" data-id="' + E(a.action_id) + '">Undo</button></div>';
+            }).join('') + '</details>';
+        }
+        return h;
+    };
+    if (!D) return;
+
+    function parse(d) { if (typeof d === 'string') { try { d = JSON.parse(d); } catch (e) { return null; } } return d; }
+    function $(id) { return D.getElementById(id); }
+    function signed() { try { var s = (typeof state !== 'undefined' && state) ? state.session : null; return !!(s && s.employee_code); } catch (e) { return false; } }
+    O.load = function () {
+        if (O.noDb || (typeof navigator !== 'undefined' && navigator.onLine === false)) return Promise.resolve();
+        O.at = Date.now();
+        return Promise.resolve(db.rpc('ord27_waiting_v1', {})).then(function (r) {
+            if (r && r.error) { var c = String(r.error.code || ''); if (c === 'PGRST202' || c === '42883') O.noDb = true; else O.msg = 'The list could not be read. Try again.'; return; }
+            var d = parse(r && r.data); if (!d || !d.ok) return;
+            O.data = d; O.badges = {};
+            d.rows.forEach(function (x) { O.badges[String(x.order_ref).trim().toUpperCase()] = x.badge; });
+        }, function () { O.msg = 'The list could not be read. Try again.'; }).then(paint);
+    };
+    function sheet() {
+        var s = $('ord27-sheet'); if (s) return s;
+        s = D.createElement('div'); s.id = 'ord27-sheet'; s.hidden = true;
+        s.innerHTML = '<div class="ord27-box" role="dialog" aria-label="What is waiting and why"><div class="ord27-head"><b>What is waiting and why</b><button type="button" class="ord27-b" data-ord27="close">Close</button></div><div class="ord27-msg" role="status" aria-live="polite"></div><div class="ord27-body"></div></div>';
+        D.body.appendChild(s); return s;
+    }
+    function paint() {
+        var s = $('ord27-sheet'); if (!s || s.hidden) return;
+        var open = [].map.call(s.querySelectorAll('details'), function (d) { return d.open; }), date = s.querySelector('.ord27-date'), v = date ? date.value : '';
+        s.querySelector('.ord27-msg').textContent = O.msg || '';
+        s.querySelector('.ord27-body').innerHTML = O.noDb ? '<p>This screen needs a database update that is not installed yet.</p>' : (O.data ? O.html(O.data) : '<p>Reading&hellip;</p>');
+        [].forEach.call(s.querySelectorAll('details'), function (d, i) { if (open.length > i) d.open = open[i]; });
+        date = s.querySelector('.ord27-date'); if (date && v) date.value = v;
+    }
+    function call(fn, args, why) {
+        return W.omsPinRpc(fn, args, 25000, 'Waiting orders', { protect: true, reason: why }).then(function (res) {
+            if (res && res.error) return { ok: false, message: res.error.code === 'PIN_NEEDED' ? 'PIN not entered. Nothing was changed.' : 'No clear answer. Look at the list again before trying once more.' };
+            return parse(res && res.data) || { ok: false, message: 'No clear answer. Look at the list again before trying once more.' };
+        }, function () { return { ok: false, message: 'No clear answer. Look at the list again before trying once more.' }; });
+    }
+    function run(p) {
+        if (O.busy) return; O.busy = true; O.msg = 'Working&hellip;'.replace('&hellip;', '...'); paint();
+        p().then(function (m) { O.msg = m || ''; }, function () { O.msg = 'Something went wrong. Look at the list again.'; }).then(function () { O.busy = false; return O.load(); });
+    }
+    function preview(key, args) {
+        O.prev = { key: key, args: args, busy: true }; paint();
+        var a = {}; Object.keys(args).forEach(function (k) { a[k] = args[k]; }); a.p_dry_run = true;
+        run(function () {
+            return call('ord27_batch_s', a, 'Preview: this batch has left (type your PIN).').then(function (r) {
+                if (!r.ok) { O.prev = null; return r.message; }
+                O.prev = { key: key, args: args, res: r }; return '';
+            });
+        });
+    }
+    function apply() {
+        var p = O.prev; if (!p || !p.res) return;
+        var want = p.res.orders, runId = p.res.run_id, done = 0;
+        function step() {
+            var a = {}; Object.keys(p.args).forEach(function (k) { a[k] = p.args[k]; }); a.p_dry_run = false; a.p_expect = want - done; a.p_run_id = runId;
+            return call('ord27_batch_s', a, 'This batch has left (type your PIN).').then(function (r) {
+                if (!r.ok) return done + ' closed. ' + r.message;
+                done += r.closed;
+                if (r.closed > 0 && done < want) return step();
+                return done + ' of ' + want + ' orders closed. You can undo this for 24 hours under Closed recently.';
+            });
+        }
+        O.prev = null; run(step);
+    }
+    function undoRun(id) {
+        run(function () {
+            function step() {
+                return call('ord27_run_undo_s', { p_run_id: id }, 'Undo this batch (type your PIN).').then(function (r) { return r.ok && r.undone > 0 && r.left > 0 ? step() : r.message; });
+            }
+            return step();
+        });
+    }
+    D.addEventListener('click', function (ev) {
+        var t = ev.target && ev.target.closest ? ev.target.closest('[data-ord27]') : null; if (!t) return;
+        var a = t.getAttribute('data-ord27'), id = t.getAttribute('data-id');
+        if (a === 'open') { var s = sheet(); s.hidden = false; O.msg = ''; O.prev = null; paint(); O.load(); return; }
+        if (a === 'close') { sheet().hidden = true; return; }
+        if (O.busy) return;
+        if (a === 'confirm') run(function () { return call('ord27_confirm_s', { p_amazon_order_no: id }, 'Close order ' + id + ' (type your PIN).').then(function (r) { return r.message; }); });
+        else if (a === 'undo') run(function () { return call('ord27_undo_s', { p_action_id: Number(id) }, 'Undo (type your PIN).').then(function (r) { return r.message; }); });
+        else if (a === 'undorun') undoRun(id);
+        else if (a === 'preview') { var day = t.getAttribute('data-day'), b = t.getAttribute('data-batch'); preview(day + '|' + b, { p_day: day, p_batch: b, p_before: null }); }
+        else if (a === 'old') { var d = sheet().querySelector('.ord27-date'); if (!d || !d.value) { O.msg = 'Choose a date first.'; paint(); return; } preview('OLD', { p_day: null, p_batch: null, p_before: d.value }); }
+        else if (a === 'apply') apply();
+    });
+    function tick() {
+        if (D.hidden || !signed()) return;
+        var tab = $('pick-tab'); if (!tab) return;
+        if (!$('ord27-open')) {
+            var btn = D.createElement('button'); btn.type = 'button'; btn.id = 'ord27-open'; btn.className = 'ord27-b ord27-open'; btn.setAttribute('data-ord27', 'open'); btn.textContent = 'What is waiting and why';
+            var home = $('mtb-home'); if (home && home.parentNode === tab) tab.insertBefore(btn, home.nextSibling); else tab.insertBefore(btn, tab.firstChild);
+        }
+        var rows = D.querySelectorAll('.mtb-li[data-key], .ful-row[data-key]');
+        if ((rows.length || (O.at && !$('ord27-sheet'))) && Date.now() - O.at > 120000) O.load();
+        [].forEach.call(rows, function (el) {
+            var b = O.badges[String(el.getAttribute('data-key')).trim().toUpperCase()];
+            if (b && !el.querySelector('.ord27-bdg')) el.insertAdjacentHTML('beforeend', badge(b));
+        });
+    }
+    setInterval(function () { try { tick(); } catch (e) { } }, 2500);
+})();
+/* ORD27-END */
 </script>
 </body>
 </html>
