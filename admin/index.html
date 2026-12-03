@@ -3488,7 +3488,7 @@ body.a90-lean .perm-row:has(#add-emp-perm-customers),body.a90-lean .perm-row:has
     <div class="sidebar-footer">
       <div class="af-fs-side"><div class="af-fs-t">Text size</div><div id="af-fs-ctl-side"></div></div>
       <button class="logout-btn" onclick="adminLogout()">Sign out</button>   <!-- ADM-v258 A-01 -->
-      <div class="ver-footer">ArtzFolio Super App - Admin Panel v2.93d</div><!-- RC41-v282-V RC41-v283-V RC41-v284-V RC41-v285-V RC41-v286-V -->
+      <div class="ver-footer">ArtzFolio Super App - Admin Panel v2.93g</div><!-- RC41-v282-V RC41-v283-V RC41-v284-V RC41-v285-V RC41-v286-V -->
     </div>
   </div>
 
@@ -4812,11 +4812,191 @@ var A58_NOTE_UNITS = 20;
 // ── LIVE DATABASE CONFIG (same project as the phone app) ────────
 var DB_URL = 'https://yrxvuikpudqnpicsthlg.supabase.co';
 var DB_ANON_KEY = 'sb_publishable_oQqHfUWzbnHYeSaicxnBWw_EfgH7nJU';
+/* AUTH3-BEGIN - paired device. The owner pairs this phone / PC once with an e-mail code; after that every database call from this browser
+   carries the device's own signed-in session (database role af_phone). Anything wrong with the session = the call goes with the public key
+   exactly as before. Only DB_URL + '/rest/v1/' calls are changed. Staff keep signing in with their PIN as before. */
+var AF_DEV_KEY = 'af_dev_session', AF_DEV_REFRESHING = null;
+function afDevRead() { try { var o = JSON.parse(localStorage.getItem(AF_DEV_KEY) || 'null'); return (o && o.access_token && o.refresh_token) ? o : null; } catch (e) { return null; } }
+function afDevWrite(o) { try { localStorage.setItem(AF_DEV_KEY, JSON.stringify(o)); } catch (e) {} }
+function afDevDrop() { try { localStorage.removeItem(AF_DEV_KEY); } catch (e) {} }
+function afDevNow() { return Math.floor(Date.now() / 1000); }
+function afDevHint() {
+    if (typeof scanSessionDeviceHint === 'function') return scanSessionDeviceHint();
+    var h = null;
+    try { h = localStorage.getItem('af_device_hint'); if (!h) { h = 'dev-' + Math.random().toString(36).slice(2, 10); localStorage.setItem('af_device_hint', h); } } catch (e) {}
+    return h;
+}
+function afDevPost(path, body, bearer, ms) {
+    var h = { 'content-type': 'application/json', 'apikey': DB_ANON_KEY };
+    if (bearer) h.Authorization = 'Bearer ' + bearer;
+    var ac = window.AbortController ? new AbortController() : null;
+    var t = ac ? setTimeout(function () { ac.abort(); }, ms || 15000) : null;
+    return fetch(DB_URL + path, { method: 'POST', headers: h, body: JSON.stringify(body || {}), signal: ac ? ac.signal : undefined }).then(function (r) {
+        return r.text().then(function (x) { var j = null; try { j = JSON.parse(x); } catch (e) {} if (t) clearTimeout(t); return { status: r.status, ok: r.ok, json: j || {} }; });
+    });
+}
+function afDevRefresh() {
+    if (AF_DEV_REFRESHING) return AF_DEV_REFRESHING;
+    var s = afDevRead();
+    if (!s) return Promise.resolve(null);
+    AF_DEV_REFRESHING = afDevPost('/auth/v1/token?grant_type=refresh_token', { refresh_token: s.refresh_token }, null, 8000).then(function (r) {
+        var cur = afDevRead();
+        if (r.ok && r.json.access_token) {
+            var n = { access_token: r.json.access_token, refresh_token: r.json.refresh_token, expires_at: afDevNow() + (r.json.expires_in || 3600), off: !!(cur && cur.off) };
+            afDevWrite(n); return n;
+        }
+        /* refused for good (unpaired / banned) - but another tab may have refreshed first, then keep its newer one */
+        if ((r.status === 400 || r.status === 401 || r.status === 403) && cur && cur.refresh_token === s.refresh_token) { afDevDrop(); return null; }
+        return cur;
+    }).catch(function () { return afDevRead(); }).then(function (v) { AF_DEV_REFRESHING = null; return v; });
+    return AF_DEV_REFRESHING;
+}
+function afDevToken() {
+    var s = afDevRead();
+    if (!s || s.off) return Promise.resolve(null);
+    var left = (s.expires_at || 0) - afDevNow();
+    if (left > 120) return Promise.resolve(s.access_token);
+    var p = afDevRefresh();
+    if (left > 15) return Promise.resolve(s.access_token);
+    var cap = new Promise(function (res) { setTimeout(function () { res(null); }, 5000); });
+    return Promise.race([p, cap]).then(function (n) { return (n && !n.off && (n.expires_at || 0) > afDevNow() + 5) ? n.access_token : null; });
+}
+/* refused BEFORE anything ran in the database (gate, token or role problem): only then may a write be sent again */
+function afDevRefusedEarly(body) { return /AF_DEVICE_REVOKED|PGRST30[0-3]|role [^ ]*af_phone[^ ]* does not exist/.test(body); }
+function afDevOff() { var s = afDevRead(); if (s && !s.off) { s.off = true; afDevWrite(s); } }
+function afDevFetch(input, init) {
+    var url = String((input && input.url) || input || '');
+    if (url.indexOf(DB_URL + '/rest/v1/') !== 0) return fetch(input, init);
+    return afDevToken().then(function (tok) {
+        if (!tok) return fetch(input, init);
+        var h = new Headers((init && init.headers) || (input && input.headers) || {});
+        h.set('Authorization', 'Bearer ' + tok);
+        var method = String((init && init.method) || 'GET').toUpperCase();
+        var read = method === 'GET' || method === 'HEAD';
+        /* a network error is passed to the caller as it is: nothing is ever re-sent after one */
+        return fetch(input, Object.assign({}, init || {}, { headers: h })).then(function (r) {
+            if (r.status < 400) return r;
+            return r.clone().text().then(function (body) {
+                if (afDevRefusedEarly(body)) { afDevOff(); return fetch(input, init); }
+                if (read && (r.status === 401 || r.status === 403)) return fetch(input, init);
+                return r;
+            });
+        });
+    });
+}
+/* heartbeat: confirms the pairing and tells the owner's check that this device really uses its session */
+function afDevPing() {
+    var s = afDevRead();
+    if (!s) return Promise.resolve(null);
+    var go = (s.expires_at || 0) - afDevNow() > 120 ? Promise.resolve(s) : afDevRefresh();
+    return go.then(function (cur) {
+        if (!cur) return null;
+        var b = document.getElementById('verCornerBadge');
+        return afDevPost('/rest/v1/rpc/oms_device_paired_v1', { p_build: (b && b.textContent) || 'admin' }, cur.access_token, 10000).then(function (r) {
+            var now = afDevRead();
+            if (now && r.status === 401 && r.json.message === 'AF_DEVICE_REVOKED') { afDevOff(); return { paired: false }; }
+            if (!now || !r.ok || typeof r.json.paired !== 'boolean') return null;
+            now.off = !(r.json.paired && r.json.use_session !== false);
+            afDevWrite(now);
+            return r.json;
+        }).catch(function () { return null; });
+    });
+}
+function afDevPairSend(email) {
+    return afDevPost('/auth/v1/otp', { email: email, create_user: false }).then(function (r) {
+        if (!r.ok) throw new Error(r.status === 429 ? 'Too many e-mails were asked for. Wait an hour.' : 'The code could not be sent. Check the owner e-mail.');
+    });
+}
+function afDevPairFinish(email, code) {
+    var hint = afDevHint(), owner = null;
+    function fail(r, t) { throw new Error((r && r.json && (r.json.message || r.json.msg)) || t); }
+    return afDevPost('/auth/v1/verify', { type: 'email', email: email, token: code }).then(function (r) {
+        if (!r.ok || !r.json.access_token) fail(r, 'That e-mail code is not right or is too old.');
+        owner = r.json.access_token;
+        return afDevPost('/functions/v1/device-pair', { action: 'start', device_hint: hint, register: true }, owner);
+    }).then(function (r) {
+        if (!r.ok || !r.json.pair_code) fail(r, 'Pairing was refused.');
+        return afDevPost('/functions/v1/device-pair', { action: 'claim', pair_code: r.json.pair_code, device_hint: hint });
+    }).then(function (r) {
+        if (!r.ok || !r.json.token_hash) fail(r, 'Pairing was refused.');
+        return afDevPost('/auth/v1/verify', { type: 'magiclink', token_hash: r.json.token_hash });
+    }).then(function (r) {
+        if (!r.ok || !r.json.access_token) fail(r, 'The device sign-in could not be made.');
+        var s = { access_token: r.json.access_token, refresh_token: r.json.refresh_token, expires_at: afDevNow() + (r.json.expires_in || 3600), off: true };
+        afDevWrite(s);
+        return afDevPing();
+    }).then(function (p) {
+        if (!p || !p.paired) { afDevDrop(); throw new Error('The server did not accept this device. Nothing changed.'); }
+        return p;
+    }).then(function (p) { afDevLogoutOwner(owner); return p; }, function (e) { afDevLogoutOwner(owner); throw e; });
+}
+function afDevLogoutOwner(t) { if (t) afDevPost('/auth/v1/logout?scope=local', {}, t, 8000).catch(function () {}); }   /* the owner's sign-in is never kept */
+function afDevBox(title, fields, buttons) {
+    var old = document.getElementById('afDevBox'); if (old) old.remove();
+    var w = document.createElement('div'); w.id = 'afDevBox';
+    w.style.cssText = 'position:fixed;inset:0;z-index:2147483000;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;padding:16px;';
+    var c = document.createElement('div'); c.style.cssText = 'background:#fff;color:#111;border-radius:12px;padding:16px;width:100%;max-width:360px;font:15px/1.4 sans-serif;';
+    var h = document.createElement('div'); h.style.cssText = 'font-weight:700;margin-bottom:8px;'; h.textContent = title; c.appendChild(h);
+    var msg = document.createElement('div'); msg.style.cssText = 'margin-bottom:8px;min-height:20px;'; c.appendChild(msg);
+    var inputs = {};
+    fields.forEach(function (f) {
+        var i = document.createElement('input'); i.type = f.type || 'text'; i.placeholder = f.label; i.autocomplete = 'off'; if (f.numeric) i.inputMode = 'numeric';
+        i.style.cssText = 'display:block;width:100%;box-sizing:border-box;margin:6px 0;padding:10px;font-size:16px;border:1px solid #999;border-radius:8px;';
+        c.appendChild(i); inputs[f.name] = i;
+    });
+    var api = { msg: function (t) { msg.textContent = t; }, val: function (n) { return String(inputs[n].value || '').trim(); }, close: function () { w.remove(); } };
+    buttons.concat([{ label: 'Close', run: function () { api.close(); } }]).forEach(function (b) {
+        var e = document.createElement('button'); e.type = 'button'; e.textContent = b.label;
+        e.style.cssText = 'display:block;width:100%;margin-top:8px;padding:11px;font-size:15px;border-radius:8px;border:1px solid #444;background:#f2f2f2;color:#111;';
+        e.onclick = function () { b.run(api); }; c.appendChild(e);
+    });
+    w.appendChild(c); document.body.appendChild(w);
+    return api;
+}
+function afDevSub() { var s = afDevRead(); try { return JSON.parse(atob(s.access_token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))).sub; } catch (e) { return null; } }
+function afDevUnpair(email, code) {
+    var id = afDevSub(), owner = null;
+    if (!id) return Promise.reject(new Error('This device is not paired.'));
+    return afDevPost('/auth/v1/verify', { type: 'email', email: email, token: code }).then(function (r) {
+        if (!r.ok || !r.json.access_token) throw new Error('That e-mail code is not right or is too old.');
+        owner = r.json.access_token;
+        return afDevPost('/functions/v1/device-pair', { action: 'unpair', device_user_id: id }, owner);
+    }).then(function (r) {
+        if (!r.ok || !r.json.ok) throw new Error(r.json.message || 'Unpairing was refused.');
+        afDevDrop(); afDevLogoutOwner(owner);
+    }, function (e) { afDevLogoutOwner(owner); throw e; });
+}
+function afDevOpenPairing() {
+    var s = afDevRead();
+    var box = afDevBox('Pair this device (owner only)', [{ name: 'email', label: 'Owner e-mail', type: 'email' }, { name: 'code', label: 'Code from the e-mail', numeric: true }], [
+        { label: '1. Send the code', run: function (b) { b.msg('Sending...'); afDevPairSend(b.val('email')).then(function () { b.msg('Code sent. Type it below.'); }, function (e) { b.msg(e.message); }); } },
+        { label: '2. Pair this device', run: function (b) { b.msg('Pairing...'); afDevPairFinish(b.val('email'), b.val('code')).then(function (p) { b.msg('Paired: ' + p.device); }, function (e) { b.msg(e.message); }); } },
+        { label: 'Remove the pairing (needs a fresh code)', run: function (b) { b.msg('Removing...'); afDevUnpair(b.val('email'), b.val('code')).then(function () { b.msg('This device is no longer paired.'); }, function (e) { b.msg(e.message); }); } }
+    ]);
+    box.msg('Device code: ' + afDevHint() + (s ? (s.off ? ' - paired, not in use' : ' - paired') : ' - not paired'));
+}
+(function () {
+    var taps = 0, last = 0;
+    function start() {
+        document.addEventListener('click', function (e) {
+            var t = e.target;
+            if (!t || !t.closest || !t.closest('#verCornerBadge, .ver-name, .ver-footer')) return;
+            var n = Date.now(); taps = (n - last < 1500) ? taps + 1 : 1; last = n;
+            if (taps >= 5) { taps = 0; afDevOpenPairing(); }
+        }, true);
+        if (/[?&]pair=1(&|$)/.test(location.search)) afDevOpenPairing();
+        afDevPing();
+        setInterval(afDevPing, 6 * 3600 * 1000);
+        document.addEventListener('visibilitychange', function () { if (!document.hidden && Date.now() - last > 1000) { last = Date.now(); afDevPing(); } });
+    }
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else setTimeout(start, 0);
+})();
+/* AUTH3-END */
 var db = null;
 var dbOnline = false;
 try {
   if (window.supabase && window.supabase.createClient) {
-    db = window.supabase.createClient(DB_URL, DB_ANON_KEY);
+    db = window.supabase.createClient(DB_URL, DB_ANON_KEY, { global: { fetch: afDevFetch } });   /* AUTH3 */
     dbOnline = true;
   }
 } catch (e) { console.warn('DB init failed:', e); dbOnline = false; }
