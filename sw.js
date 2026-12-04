@@ -154,7 +154,8 @@
 // v130 (2026-12-03): for App v234h10 (v234h10 = v234h9 + AUTH3 stage 2: owner can pair a device; unpaired devices behave as before). Changed here: cache name only.
 // v131 (2026-12-03): for App v234h11 (v234h11 = v234h10 + Chats screen for managers, hidden until the database lane is on; nothing sends). Changed here: cache name only.
 // v132 (2026-12-04): for App v234h13 (v234h13 = v234h11 + sign-in lasts 7 days for new sign-ins + pairing box in front of the sign-in box). Changed here: cache name only.
-const CACHE_NAME = 'artzfolio-oms-shell-v132';
+// v133 (2026-12-04): for App v234h14 (v234h14 = v234h13 + one stock search at a time, clearer order card, paired-device token renewal). Changed here: cache name only.
+const CACHE_NAME = 'artzfolio-oms-shell-v133';
 const OPTIONAL_FILES = ['./zxing_reader_3.1.4.js', './zxing_reader_3.1.4.wasm'];
 const SHELL_FILES = ['./index.html', './manifest.json', './icon.svg'];
 
