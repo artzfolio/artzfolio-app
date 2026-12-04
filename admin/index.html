@@ -3342,7 +3342,7 @@ body.a90-lean .perm-row:has(#add-emp-perm-customers),body.a90-lean .perm-row:has
     </div>
     <label class="remember-device-row" for="emp-login-keep-input"><!-- RC41-v283-2 W12 -->
       <input type="checkbox" id="emp-login-keep-input"><!-- RC41-v284-3 (M2, founder 2026-11-15): unticked by default -->
-      <span>Keep me signed in on this computer for 30 days</span>
+      <span>Keep me signed in on this computer for 7 days</span>
     </label>
     <div class="login-hint" style="margin-top:2px;">For Admin and Supervisor. Tick it only on your own computer, never on a shared one. The Admin Password is still asked each time the panel is opened.</div>
     <button class="login-btn" id="emp-login-submit-btn" onclick="attemptEmployeeLogin()">Continue</button>
@@ -3488,7 +3488,7 @@ body.a90-lean .perm-row:has(#add-emp-perm-customers),body.a90-lean .perm-row:has
     <div class="sidebar-footer">
       <div class="af-fs-side"><div class="af-fs-t">Text size</div><div id="af-fs-ctl-side"></div></div>
       <button class="logout-btn" onclick="adminLogout()">Sign out</button>   <!-- ADM-v258 A-01 -->
-      <div class="ver-footer">ArtzFolio Super App - Admin Panel v2.93g</div><!-- RC41-v282-V RC41-v283-V RC41-v284-V RC41-v285-V RC41-v286-V -->
+      <div class="ver-footer">ArtzFolio Super App - Admin Panel v2.93h</div><!-- RC41-v282-V RC41-v283-V RC41-v284-V RC41-v285-V RC41-v286-V -->
     </div>
   </div>
 
@@ -4515,7 +4515,7 @@ body.a90-lean .perm-row:has(#add-emp-perm-customers),body.a90-lean .perm-row:has
     <div class="page" id="page-a89adminpcs">
       <div class="page-header"><div><div class="page-title">Admin panel computers</div></div><button class="btn btn-grey" onclick="r41LoadPhones()">&#8635; Refresh</button></div>
       <div id="a89-adminpcs-pane" class="e2-keep">
-        <div class="hint-text" style="margin:0 0 8px;">Computers where an Admin or Supervisor is kept signed in for 30 days. <strong>Sign this computer out</strong> ends it; they type their code and PIN there again. The Admin Password is asked every time anyway.</div>
+        <div class="hint-text" style="margin:0 0 8px;">Computers where an Admin or Supervisor is kept signed in (7 days; a sign-in made before 4 Dec 2026 can last 30 days). <strong>Sign this computer out</strong> ends it; they type their code and PIN there again. The Admin Password is asked every time anyway.</div>
         <div class="table-wrap">
           <table>
             <thead><tr><th>Person</th><th>Computer</th><th>Last used</th><th>Signed in until</th><th>Actions</th></tr></thead>
@@ -4862,6 +4862,13 @@ function afDevToken() {
     return Promise.race([p, cap]).then(function (n) { return (n && !n.off && (n.expires_at || 0) > afDevNow() + 5) ? n.access_token : null; });
 }
 /* refused BEFORE anything ran in the database (gate, token or role problem): only then may a write be sent again */
+var AF_DEV_RENEW_AT = 0;   /* v43v */
+function afDevRenewOrOff(body) {
+    var since = Date.now() - AF_DEV_RENEW_AT;
+    if (!/PGRST30[13]/.test(body) || /AF_DEVICE_REVOKED|af_phone/.test(body)) { afDevOff(); return; }
+    if (since > 600000) { AF_DEV_RENEW_AT = Date.now(); afDevRefresh(); return; }
+    if (since > 15000) afDevOff();   /* still refused after a new token: switch off, as before */
+}
 function afDevRefusedEarly(body) { return /AF_DEVICE_REVOKED|PGRST30[0-3]|role [^ ]*af_phone[^ ]* does not exist/.test(body); }
 function afDevOff() { var s = afDevRead(); if (s && !s.off) { s.off = true; afDevWrite(s); } }
 function afDevFetch(input, init) {
@@ -4877,7 +4884,7 @@ function afDevFetch(input, init) {
         return fetch(input, Object.assign({}, init || {}, { headers: h })).then(function (r) {
             if (r.status < 400) return r;
             return r.clone().text().then(function (body) {
-                if (afDevRefusedEarly(body)) { afDevOff(); return fetch(input, init); }
+                if (afDevRefusedEarly(body)) { afDevRenewOrOff(body); return fetch(input, init); }
                 if (read && (r.status === 401 || r.status === 403)) return fetch(input, init);
                 return r;
             });
@@ -5715,6 +5722,7 @@ function adminLogout() {
 var W12_KEY = 'oms_admin_pc_signin_v1';
 var W12_LABEL = 'admin_pc';
 var W12_DAYS = 30;
+var W12_7D_FROM = Date.parse('2026-12-04T00:00:00+05:30');   /* v43v, founder: 7 days for everyone, new sign-ins only */
 var W12 = { last: null };
 function w12Get() {
   try {
@@ -5768,6 +5776,11 @@ function w12AfterPin(row, code, pin) {
 function w12Resume() {
   var r = w12Get();
   if (!r || typeof db === 'undefined' || !db) return false;
+  if (Number(r.savedAt) >= W12_7D_FROM && Date.now() - Number(r.savedAt) >= 7 * 86400000 && !(typeof navigator !== 'undefined' && navigator.onLine === false)) {   /* v43v: checked when the panel is opened */
+    w12Forget(); w12EndOld(r, null);
+    showEmployeeLoginScreen('This computer asks you to sign in again after 7 days. Sign in with your code and PIN.');
+    return true;
+  }
   showEmployeeLoginScreen('Checking this computer...');
   var w12Unsure = function () { showEmployeeLoginScreen('Could not check this computer just now. Sign in with your code and PIN.'); return false; };
   W12.last = withTimeout(db.rpc('oms_tok_ping', { p_employee_code: r.code, p_token: r.token }), 10000, 'This computer').then(function (res) {
@@ -10643,6 +10656,56 @@ function bulkToggleEmployees(activate) {
   next(0);
 }
 
+/* L3 STAFFLEFT-BEGIN one action: switch the person off, end their sign-ins, block the ticked phones (list shown first) */
+var SL3 = { code: '', busy: false };
+var SL3_OFF = 'Staff left is not switched on yet. Nothing was changed. To stop this person now, use Deactivate.';
+function sl3El(id) { return document.getElementById(id); }
+function sl3Device() { try { return localStorage.getItem('af_device_hint') || null; } catch (e) { return null; } }
+function sl3Say(t, err) { var m = sl3El('sl3-msg'); if (m) { m.style.color = err ? '#B3261E' : '#1B7A3A'; m.textContent = t; } }
+function sl3Close() { if (SL3.busy) return; var b = sl3El('sl3-bg'); if (b) b.parentNode.removeChild(b); }
+function openStaffLeft(code) {
+  if (!db || SL3.busy) return;
+  sl3Close(); SL3.code = code;
+  var bg = document.createElement('div'); bg.id = 'sl3-bg';
+  bg.setAttribute('style', 'position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:99999;display:flex;align-items:flex-start;justify-content:center;overflow:auto;padding:24px 10px;');
+  bg.innerHTML = '<div role="dialog" aria-modal="true" aria-label="Staff left" style="background:#fff;border-radius:10px;padding:16px;width:100%;max-width:520px;font-size:var(--t-body);">' +
+    '<h3 style="margin:0 0 8px;">Staff left: ' + esc(code) + '</h3><div id="sl3-body">Reading their phones...</div><div id="sl3-msg" role="status" aria-live="polite" style="margin:8px 0;"></div>' +
+    '<button class="btn btn-grey" onclick="sl3Close()">Close</button></div>';
+  document.body.appendChild(bg);
+  withTimeout(db.rpc('oms_admin_staff_left_preview', { p_admin_secret: getAdminSecret(), p_employee_code: code, p_caller_employee_code: getAdminPanelEmployeeCode(), p_this_device: sl3Device() }), 12000, 'Staff left list').then(function (res) {
+    var d = res.data || {};
+    if (res.error || d.ok !== true) { sl3El('sl3-body').textContent = ''; sl3Say(res.error ? (w12Missing(res.error) ? SL3_OFF : friendlyError(res.error, 1)) : (d.message || 'Not allowed.'), true); return; }
+    var rows = (d.phones || []).map(function (p) {
+      var notes = [];
+      if (p.shared) notes.push('SHARED with ' + (p.other_people || []).join(', ') + ' - ticking it stops them too');
+      if (p.this_device) notes.push('the device you are using now');
+      if (p.blocked) notes.push('already blocked');
+      return '<label style="display:flex;gap:10px;align-items:flex-start;padding:8px 0;border-bottom:1px solid #E2E8F0;min-height:44px;">' +
+        '<input type="checkbox" class="sl3-chk" value="' + esc(p.device_hint) + '"' + (p.ticked ? ' checked' : '') + (p.this_device || p.blocked ? ' disabled' : '') + ' style="width:20px;height:20px;">' +
+        '<span><b>' + esc(p.name) + '</b><br>Last used ' + (p.last_used ? esc(fmtDateTime(p.last_used)) : 'unknown') + (notes.length ? '<br><span style="color:#9A6700;">' + esc(notes.join('; ')) + '</span>' : '') + '</span></label>';
+    }).join('');
+    sl3El('sl3-body').innerHTML = '<p><b>' + esc(d.name || code) + '</b>' + (d.active ? '' : ' (already switched off)') + '. This switches the person off, ends ' + Number(d.open_sign_ins || 0) + ' saved sign-in(s) and blocks the ticked phones.</p>' +
+      (rows || '<p>No phone is recorded for this person.</p>') +
+      '<p style="margin:10px 0 4px;">Type your own PIN (' + esc(getAdminPanelEmployeeCode() || '') + ')</p>' +
+      '<input type="text" class="pw-mask" inputmode="numeric" autocomplete="off" id="sl3-pin" maxlength="12" data-1p-ignore data-lpignore="true" data-bwignore="true" style="padding:8px;width:120px;margin-right:6px;">' +
+      '<button class="btn" id="sl3-go" style="background:#a33;color:#fff;" onclick="sl3Apply()">Staff left</button>';
+  }).catch(function (e) { sl3El('sl3-body') && (sl3El('sl3-body').textContent = ''); sl3Say(friendlyError(e, 1), true); });
+}
+function sl3Apply() {
+  var pin = ((sl3El('sl3-pin') || {}).value || '').trim(); if (!pin) { sl3Say('Type your PIN.', true); return; }
+  if (SL3.busy) return;
+  var ticked = Array.prototype.slice.call(document.querySelectorAll('.sl3-chk:checked')).map(function (c) { return c.value; });
+  var go = sl3El('sl3-go'); SL3.busy = true; if (go) go.disabled = true; sl3Say('Working...', false);
+  function done(t, err) { SL3.busy = false; if (go && err) go.disabled = false; sl3Say(t, err); }
+  withTimeout(db.rpc('oms_admin_staff_left', { p_admin_secret: getAdminSecret(), p_employee_code: SL3.code, p_caller_employee_code: getAdminPanelEmployeeCode(), p_admin_pin: pin, p_block_devices: ticked, p_this_device: sl3Device() }), 15000, 'Staff left').then(function (res) {
+    var d = res.data || {};
+    if (res.error || d.ok !== true) { done(res.error ? (w12Missing(res.error) ? SL3_OFF : friendlyError(res.error)) : (d.message || 'Not changed.'), true); return; }
+    done('Done. Switched off. ' + Number(d.sign_ins_ended || 0) + ' sign-in(s) ended, ' + (d.phones_blocked || []).length + ' phone(s) blocked.', false);
+    if (go) go.parentNode.removeChild(go);
+    loadEmployees();
+  }).catch(function (e) { done(friendlyError(e) + ' Open this again to see what was changed.', true); });
+}
+/* L3 STAFFLEFT-END */
 function toggleEmployeeActive(code, currentActive) {
   if (!db) return;
   var verb = currentActive ? 'deactivate' : 'reactivate';
@@ -14146,6 +14209,7 @@ function r41ActionsHtml(e, now) {
     phone +
     '<button class="btn btn-sm btn-grey" onclick="' + r41On('openEmployeeRename', c) + '" title="Change the name shown for this person. Their code and history do not change.">Rename</button>' +
     '<button class="btn btn-sm btn-grey" onclick="' + r41On('toggleEmployeeActive', c, e.active ? 'true' : 'false') + '" title="' + (e.active ? 'Stop this account from signing in. Switching it back on undoes this completely.' : 'Let this account sign in again, with the same access as before.') + '">' + (e.active ? 'Deactivate' : 'Reactivate') + '</button>' +
+    (r41IsFullAdminCaller() ? '<button class="btn btn-sm btn-grey r41-danger" onclick="' + r41On('openStaffLeft', c) + '" title="This person has left: switch them off, end their sign-ins and block their phones. You see the list first.">Staff left</button>' : '') +   /* L3 */
     '<button class="btn btn-sm btn-grey r41-danger" onclick="' + r41On('archiveEmployee', c) + '" title="Retire this account for good and free its code for a new person. Their history stays. Cannot be undone from here.">Archive &amp; free code</button>' +
     (r41IsFullAdminCaller() ? '<button class="btn btn-sm btn-grey r41-danger" onclick="' + r41On('r41DeleteOpen', c) + '" title="Remove this person for good. You type their code and the Admin Password, see what will happen, then confirm.">Delete permanently</button>' : '') +   /* RC41-v283-3 W14: full Admin only */
     '</div></details>';
@@ -14724,7 +14788,7 @@ var A89_IA = [
     { id: 'devices', label: 'Devices', subs: [
       { id: 'signed', label: 'Phones signed in', page: 'a89signed', desc: 'Phones where someone is signed in right now. Sign one phone out, or sign a person out of all their phones.' },
       { id: 'phones', label: 'All phones', page: 'devices', desc: 'Every phone that has ever used the app. Give a phone a name you recognise, or block a lost phone.' },
-      { id: 'adminpcs', label: 'Admin panel computers', page: 'a89adminpcs', desc: 'Office computers kept signed in to this Admin panel for 30 days. Sign one out if it is shared or lost.' },
+      { id: 'adminpcs', label: 'Admin panel computers', page: 'a89adminpcs', desc: 'Office computers kept signed in to this Admin panel. Sign one out if it is shared or lost.' },
       { id: 'pcs', label: 'Windows PCs (desktop app)', page: 'pcs', desc: 'Windows PCs running the ArtzFolio desktop app. Block a lost PC (it stops within 10 minutes), or unblock it again. Type your PIN, then press Show computers.' } ] },
     { id: 'roles', label: 'Who can do what', page: 'secdata', sec: 'roles', desc: 'What each kind of account is allowed to do. Read only.' } ] },
   { id: 'inventory', label: 'Inventory', tabs: [
