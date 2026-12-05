@@ -158,7 +158,8 @@
 // v135 (2026-12-04): for App v234h16 (v234h16 = v234h14 + stock filters applied again when the stock status arrives). Changed here: cache name only.
 // v137 (2026-12-05): for App v234h18 (v234h18 = v234h16 + phone pairing from the office PC (v44b)). Changed here: cache name only.
 // v140 (2026-12-05): for App v234h20 (v234h20 = v234h18 + own-warehouse order lists, seller settings and Direct PO number (v45c)). Changed here: cache name only.
-const CACHE_NAME = 'artzfolio-oms-shell-v140';
+// v141 (2026-12-05): for App v234h21 (v234h21 = v234h20 + stock count, quantity, shared ASIN and pick message fixes (v45d)). Changed here: cache name and the 5xx fallback.
+const CACHE_NAME = 'artzfolio-oms-shell-v141';
 const OPTIONAL_FILES = ['./zxing_reader_3.1.4.js', './zxing_reader_3.1.4.wasm'];
 const SHELL_FILES = ['./index.html', './manifest.json', './icon.svg'];
 
@@ -228,6 +229,8 @@ self.addEventListener('fetch', function (event) {
         var copy = resp.clone();
         event.waitUntil(plainCopy(copy).then(function (c) { return caches.open(CACHE_NAME).then(function (cache) { return cache.put(key, c); }); }).catch(function () {}));
       }
+      // v141: a server error (5xx) never replaces a saved copy - the saved file is used when there is one.
+      if (key && resp.status >= 500) return caches.match(key, { ignoreSearch: true }).then(function (saved) { return saved || plainCopy(resp); });
       return plainCopy(resp);
     }).catch(function () {
       var key2 = cacheKeyFor(url);
