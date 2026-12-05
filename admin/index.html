@@ -3490,7 +3490,7 @@ body.a90-lean .perm-row:has(#add-emp-perm-customers),body.a90-lean .perm-row:has
     <div class="sidebar-footer">
       <div class="af-fs-side"><div class="af-fs-t">Text size</div><div id="af-fs-ctl-side"></div></div>
       <button class="logout-btn" onclick="adminLogout()">Sign out</button>   <!-- ADM-v258 A-01 -->
-      <div class="ver-footer">ArtzFolio Super App - Admin Panel v2.93n</div><!-- RC41-v282-V RC41-v283-V RC41-v284-V RC41-v285-V RC41-v286-V -->
+      <div class="ver-footer">ArtzFolio Super App - Admin Panel v2.93o</div><!-- RC41-v282-V RC41-v283-V RC41-v284-V RC41-v285-V RC41-v286-V -->
     </div>
   </div>
 
@@ -5648,7 +5648,7 @@ function attemptEmployeeLogin() {
   if (!code || !pin) { errEl.textContent = 'Enter your employee code and PIN.'; return; }
   errEl.textContent = 'Verifying...';
   if (btn) btn.disabled = true;
-  withTimeout(db.rpc('oms_verify_login', { p_employee_code: code, p_pin: pin, p_device_hint: (navigator.userAgent || '').slice(0, 120) }), 10000, 'Employee login').then(function (res) {
+  withTimeout(a90VerifyLogin({ p_employee_code: code, p_pin: pin, p_device_hint: (navigator.userAgent || '').slice(0, 120) }), 10000, 'Employee login').then(function (res) {
     if (btn) btn.disabled = false;
     if (res.error) { errEl.textContent = a61Unsure(res.error) ? a64LoginUnsure() : 'Could not verify login: ' + friendlyError(res.error); return; }   /* ADM-v264 H-1 */
     var row = (res.data && res.data.length) ? res.data[0] : null;
@@ -5679,6 +5679,7 @@ function proceedPastEmployeeLogin(row) {
     return;
   }
   setAdminPanelSession({ employee_code: row.employee_code, display_name: row.display_name, role: row.role });
+  try { a90CoKeep(row); a90CoPaint(); } catch (e) {}   /* UI2 */
   if (row.role === 'READ_ONLY_ADMIN') {
     // No admin secret to unlock — nothing for a read-only account to write.
     showAppShell();
@@ -5745,7 +5746,7 @@ function submitEmployeeTotpCode() {
   if (!pendingEmployeeLogin) { cancelEmployeeTotpStep(); return; }
   if (!entered) { errEl.textContent = 'Enter the code from your app, or a backup code.'; return; }
   errEl.textContent = 'Verifying...';
-  withTimeout(db.rpc('oms_verify_login', {
+  withTimeout(a90VerifyLogin({
     p_employee_code: pendingEmployeeLogin.code,
     p_pin: pendingEmployeeLogin.pin,
     p_device_hint: (navigator.userAgent || '').slice(0, 120),
@@ -6166,6 +6167,7 @@ function w12Resume() {
         }
         r.role = role; r.lastOk = Date.now(); w12Put(r);
         setAdminPanelSession({ employee_code: r.code, display_name: r.name, role: role });
+        try { a90CoPaint(); } catch (e) {}   /* UI2 */
         showLoginScreen('Welcome back' + (r.name ? ', ' + r.name : '') + '. This computer keeps you signed in, so no code or PIN is needed. Type the Admin Password to open the panel.');
         return true;
       }, w12Unsure);
@@ -15233,12 +15235,14 @@ function a89Go(id) {
   var lf = a89Resolve(id); if (!lf) return;
   if (lf.sid === 'company' && a89IsSup()) return;
   if (lf.sid === 'ceo' && a89IsSup()) return;   /* CEO52: Admin only */
+  if (lf.sid === 'ceo' && typeof a90IsClient === 'function' && a90IsClient()) return;   /* UI2 */
   if (lf.sid === 'integrations' && a89IsSup()) return;   /* A92: Admin only */
   if (lf.id === 'buying.imports' && !A89.rmcImports) return;   /* A89b A3: only through Rare tools */
   A89.pending = lf;
   switchPage(lf.page);
 }
 function a89After(name) {
+  try { if (typeof a90CoPaint === 'function') a90CoPaint(); } catch (e) {}   /* UI2 */
   var fromTab = !!(A89.pending && A89.pending.page === name);
   var lf = fromTab ? A89.pending : a89LeafForPage(name);
   A89.pending = null;
@@ -15898,6 +15902,28 @@ function a90Reindex() {
 /* UI1: ?ui1=off (this computer) brings the Buying signpost back */
 function a90Ui1On() {
   try { var q = new URLSearchParams(location.search).get('ui1'); if (q === 'off') localStorage.setItem('ui1_v1', 'off'); else if (q === 'on') localStorage.removeItem('ui1_v1'); return localStorage.getItem('ui1_v1') !== 'off'; } catch (e) { return true; }
+}
+/* UI2: sign-in that also answers the company. A database without the new function is asked the old way; any other error stays an error. */
+function a90VerifyLogin(args) {
+    return Promise.resolve(db.rpc('oms_verify_login_v2', args)).then(function (r) {
+        var e = r && r.error;
+        if (e && (e.code === 'PGRST202' || e.code === '42883' || /could not find the function/i.test(String(e.message || '')))) return db.rpc('oms_verify_login', args);
+        return r;
+    });
+}
+/* UI2: the company of the person signed in, kept per employee code so a remembered computer still knows it. Unknown or ArtzFolio: nothing hidden. */
+function a90CoKeep(row) {
+  try { if (!row || !('company_code' in row)) return; var k = 'ui1_co:' + row.employee_code; if (row.company_code) localStorage.setItem(k, String(row.company_code)); else localStorage.removeItem(k); } catch (e) {}
+}
+function a90IsClient() {
+  try { var s = getAdminPanelSession(), c = s && s.employee_code ? String(localStorage.getItem('ui1_co:' + s.employee_code) || '').toUpperCase() : ''; return a90Ui1On() && !!c && c !== 'ARTZFOLIO'; } catch (e) { return false; }
+}
+function a90CoPaint() {
+  try {
+    var n = document.querySelector('.a89-nav[data-a89="ceo"]'); if (!n) return;
+    if (a90IsClient()) { n.style.setProperty('display', 'none', 'important'); n.setAttribute('data-ui2', '1'); }
+    else if (n.getAttribute('data-ui2')) { n.style.removeProperty('display'); n.removeAttribute('data-ui2'); }
+  } catch (e) {}
 }
 /* the menu, the Add person switches, Modules and the role table without the deleted modules (pure: tested in vm) */
 function a90LeanModel() {
