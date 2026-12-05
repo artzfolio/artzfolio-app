@@ -4009,7 +4009,7 @@ button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-vis
 </style>
 </head>
 <body>
-<div class="ver-corner" id="verCornerBadge">v234h37</div>
+<div class="ver-corner" id="verCornerBadge">v234h38</div>
 <!-- v112: the full-screen SKU page (opened by a12OpenSku) -->
 <div class="a12-skupage" id="a12-skupage"><div class="a12-sphead"><button type="button" onclick="a12CloseSku()">&larr; Back</button><div id="a12-sp-title" style="flex:1"></div><button type="button" onclick="shOpen('sku')" aria-label="Share this product page">&#128228; Share</button></div><div class="a12-spbody" id="a12-sp-body"></div></div>
 <!-- v63: Gap 2 — offline write-queue indicator. Hidden (display:none) unless
@@ -5234,7 +5234,7 @@ button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-vis
 
             <!-- Version -->
             <div class="ver-badge">
-                <div class="ver-name">&#128230; ArtzFolio Super App v234h37</div>
+                <div class="ver-name">&#128230; ArtzFolio Super App v234h38</div>
                 <div class="af44-row" style="text-align:center;margin-top:10px;font-size:var(--t-meta);color:#5B6470;"><div class="af44-code" style="margin-bottom:4px;"></div><button type="button" class="af44-open" style="min-height:44px;padding:0 16px;border:1.5px solid #1B4F8A;border-radius:10px;background:#fff;color:#1B4F8A;font-weight:700;">Pair this phone</button></div>
                 <div class="ver-sub">Tap the button below to see what is new in this version.</div>
                 <button class="settings-btn" style="min-height:46px" onclick="wnOpen()">What is new and what is done</button>
@@ -21836,7 +21836,20 @@ html.mtb-on:not(.mtb-pick):not(.mtb-make) #cam-btn svg { fill: #1B4F8A !importan
 (function () {
     'use strict';
     var W = window, D = document;
-    var X = { ship: null, key: '', row: null, tasks: null, mk: null, st: null, noDb: null, form: '', msg: '', busy: false, undo: null, seq: 0, vals: {} };
+    var X = { ship: null, key: '', row: null, tasks: null, mk: null, st: null, noDb: null, form: '', msg: '', busy: false, undo: null, seq: 0, vals: {}, shop: null };
+    /* SHOP45Q: Shopify Pick / Make. Shown only when the server says booking is on (a Shopify order then counts as a sale only when packed). */
+    function planIds() { var c = ((X.tasks && X.tasks.rows) || []).filter(function (t) { return open_(t) && t.task_type === 'CHECK'; }); return c.every(function (t) { return t.sku_code && Number(t.line_ref) > 0; }) ? c.map(function (t) { return Number(t.line_ref); }).slice(0, 50) : []; }
+    function shopHtml(r) {
+        if (String(r.channel).toUpperCase() !== 'SHOPIFY') return '';
+        var q = X.shop, h = '';
+        if (Number(r.to_check) > 0) {
+            if (!q || !q.book) h += '<p class="mtb-p">Pick and Make are not offered here yet: booking this order would count it as a sale before it is packed.</p>';
+            else if (!mgr()) h += '<p class="mtb-p">Pick and Make for a Shopify order need a supervisor, admin or owner.</p>';
+            else if (market() !== 'CANCELLED' && planIds().length) h += '<p class="mtb-p"><b>Book this order:</b> it counts as a sale only after it is packed (every piece scanned out).</p><div class="l45-acts">' + btn('bpick', 'Pick (from stock)', 'mtb-main') + btn('bmake', 'Make (to order)') + '</div>';
+        }
+        if (q && mgr() && (q.booked || []).length) h += btn('bundo', 'Undo the Pick / Make booking');
+        return h;
+    }
     var HOW_SENT = ['Courier took it, label was not scanned', 'Sent together with another bill or piece', 'Handed over or sent directly', 'Other (write it below)'];
     var HOW_CANC = ['Seen as cancelled on the seller portal', 'Cancellation message received', 'Other (write it below)'];
     function E(x) { return String(x == null ? '' : x).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;'); }
@@ -21948,7 +21961,7 @@ html.mtb-on:not(.mtb-pick):not(.mtb-make) #cam-btn svg { fill: #1B4F8A !importan
             if (s === 'CANCELLED') h += '<p class="mtb-p">Do not pick or make it: Amazon says cancelled.</p>';
             else if (Number(r.to_make) > 0 && !(r.make_res_ids || []).length) h += '<p class="mtb-p">No make slip exists for the item to be made, so there is nothing to scan on the TO MAKE screen.</p>';
             if (mgr() && X.noDb === false) [['sent', 'Already sent'], ['canc', 'Cancelled by marketplace']].forEach(function (c) { if (blocked(c[0])) h += '<p class="mtb-p">"' + c[1] + '" is not offered: ' + blocked(c[0]) + '.</p>'; });
-            if (String(r.channel).toUpperCase() === 'SHOPIFY' && Number(r.to_check) > 0) h += '<p class="mtb-p">Pick and Make are not offered here yet: booking this order would count it as a sale before it is packed.</p>';
+            h += shopHtml(r);
             if (!mgr()) h += '<p class="mtb-p">Closing or holding an order needs a supervisor, admin or owner.</p>';
             else if (X.noDb) h += '<p class="mtb-p">Closing and holding need a database update that is not installed yet.</p>';
             else if (X.noDb === null) h += btn('signin', 'Sign in to see the close buttons');
@@ -21969,7 +21982,7 @@ html.mtb-on:not(.mtb-pick):not(.mtb-make) #cam-btn svg { fill: #1B4F8A !importan
     function keepVal(ev) { var t = ev.target; if (t && t.id && t.id.indexOf('l45-') === 0) X.vals[t.id] = String(t.value || ''); }
     function paint() { if (!X.key) return; var b = box(); b.innerHTML = html(); b.hidden = false; }
     function shut() { if (X.busy) return; X.key = ''; X.seq++; var b = D.getElementById('late45-bg'); if (b) { b.hidden = true; b.innerHTML = ''; } }
-    function reset(key) { X.key = key; X.seq++; X.row = null; X.ship = null; X.tasks = null; X.mk = null; X.form = ''; X.msg = ''; X.undo = null; X.vals = {}; }
+    function reset(key) { X.key = key; X.seq++; X.row = null; X.ship = null; X.tasks = null; X.mk = null; X.form = ''; X.msg = ''; X.undo = null; X.vals = {}; X.shop = null; }
     function readState(loud) {
         var s = X.seq, p;
         try { p = omsPinRpc('oms_late_state_s', {}, 15000, 'Late orders', loud ? { reason: 'Type your PIN to see the late-order actions.' } : { quiet: true }); } catch (e) { p = Promise.reject(e); }
@@ -21984,6 +21997,9 @@ html.mtb-on:not(.mtb-pick):not(.mtb-make) #cam-btn svg { fill: #1B4F8A !importan
         db.from('oms_fulfil_task_v1').select('order_key,line_ref,line_no,sku_code,asin,title,task_type,qty_needed,qty_done,state').eq('order_key', key).order('line_no', { ascending: true }).limit(200).then(function (x) {
             if (s !== X.seq) return;
             X.tasks = (!x || x.error) ? { error: true } : { rows: x.data || [] };
+            if (X.row && String(X.row.channel).toUpperCase() === 'SHOPIFY') Promise.resolve(db.rpc('shop45q_state', { p_line_ids: ((x && x.data) || []).map(function (t) { return Number(t.line_ref); }) })).then(function (q) {
+                if (s !== X.seq) return; var d = J(q && q.data); X.shop = (q && !q.error && d && d.ok) ? d : null; paint();
+            }, function () { });
             var ids = {}; ((x && x.data) || []).forEach(function (t) { ids[Number(t.line_ref)] = 1; });
             Promise.resolve(db.rpc('ord27_waiting_v1', {})).then(function (y) {
                 if (s !== X.seq) return; var d = J(y && y.data);
@@ -22036,6 +22052,10 @@ html.mtb-on:not(.mtb-pick):not(.mtb-make) #cam-btn svg { fill: #1B4F8A !importan
             if (a === 'make') try { W.mtoApi.openCode('AF3M|' + ids.join(',')); } catch (e) { }
         }
         else if (a === 'signin') readState(true);
+        else if (a === 'bpick' || a === 'bmake') {
+            var p = planIds(); if (p.length && X.shop && X.shop.book) call('shop45q_book_s', { p_what: a === 'bpick' ? 'PICK' : 'MAKE', p_line_ids: p }, 'Type your PIN to book this order.', function () { X.undo = { fn: 'shop45q_book_s', args: { p_what: 'UNDO', p_line_ids: p } }; });
+        }
+        else if (a === 'bundo' && X.shop) call('shop45q_book_s', { p_what: 'UNDO', p_line_ids: (X.shop.booked || []).slice(0, 50) }, 'Type your PIN to undo the booking.', function () { X.undo = null; });
         else if (a === 'go-amz') {
             var m = (X.mk || [])[0]; if (!m) return;
             call('ord27_confirm_s', { p_amazon_order_no: m.amazon_order_no }, 'Type your PIN to close this order.', function (d) { X.undo = d.action_id ? { fn: 'ord27_undo_s', args: { p_action_id: d.action_id } } : null; });
