@@ -3468,6 +3468,7 @@ body.a90-lean .perm-row:has(#add-emp-perm-customers),body.a90-lean .perm-row:has
       <li class="nav-item" data-page="a90rm" style="display:none"></li>
       <li class="nav-item" data-page="a89signed" style="display:none"></li>
       <li class="nav-item" data-page="a89adminpcs" style="display:none"></li>
+      <li class="nav-item" data-page="a99pair" style="display:none"></li>
       <li class="nav-item" data-page="a89rare" style="display:none"></li>
       <li class="nav-item" data-page="a89modules" style="display:none"></li>
       <li class="nav-item active" data-page="dashboard" onclick="switchPage('dashboard')"><span class="nav-icon">📊</span><span class="nav-label">Overview</span></li>
@@ -3488,7 +3489,7 @@ body.a90-lean .perm-row:has(#add-emp-perm-customers),body.a90-lean .perm-row:has
     <div class="sidebar-footer">
       <div class="af-fs-side"><div class="af-fs-t">Text size</div><div id="af-fs-ctl-side"></div></div>
       <button class="logout-btn" onclick="adminLogout()">Sign out</button>   <!-- ADM-v258 A-01 -->
-      <div class="ver-footer">ArtzFolio Super App - Admin Panel v2.93h</div><!-- RC41-v282-V RC41-v283-V RC41-v284-V RC41-v285-V RC41-v286-V -->
+      <div class="ver-footer">ArtzFolio Super App - Admin Panel v2.93j</div><!-- RC41-v282-V RC41-v283-V RC41-v284-V RC41-v285-V RC41-v286-V -->
     </div>
   </div>
 
@@ -3883,7 +3884,7 @@ body.a90-lean .perm-row:has(#add-emp-perm-customers),body.a90-lean .perm-row:has
           <div class="page-title">Phones</div>
           <div class="page-sub">Every phone that has ever signed in or scanned. Give each one a name you recognise, and block one the moment it should no longer be used.</div>
         </div>
-        <button class="btn btn-primary" onclick="loadDevices()">↻ Refresh</button>
+        <button type="button" class="btn btn-primary e2-keep af44a-open">Phones and PCs pairing</button> <button class="btn btn-primary" onclick="loadDevices()">↻ Refresh</button>
       </div>
 
       <div style="border:1px solid #d9a63a;background:#FFF8E6;border-radius:6px;padding:11px 13px;margin-bottom:12px;font-size:var(--t-section);">
@@ -4512,6 +4513,11 @@ body.a90-lean .perm-row:has(#add-emp-perm-customers),body.a90-lean .perm-row:has
       </div>
     </div>
     <!-- A89: Team > Devices > Admin panel computers (moved here from People) -->
+    <div class="page" id="page-a99pair">
+      <div class="page-header"><div><div class="page-title">Phones and PCs</div><div class="page-sub">Pair a phone or PC from this office PC, or remove a pairing.</div></div></div>
+      <div class="e2-keep"><button type="button" class="btn btn-primary af44a-open">Open phone and PC pairing</button>
+      <div class="hint-text" style="margin-top:8px;">You sign in once with the owner e-mail code. The sign-in is not saved and ends when you close the box.</div></div>
+    </div>
     <div class="page" id="page-a89adminpcs">
       <div class="page-header"><div><div class="page-title">Admin panel computers</div></div><button class="btn btn-grey" onclick="r41LoadPhones()">&#8635; Refresh</button></div>
       <div id="a89-adminpcs-pane" class="e2-keep">
@@ -4915,7 +4921,7 @@ function afDevPairSend(email) {
     });
 }
 function afDevPairFinish(email, code) {
-    var hint = afDevHint(), owner = null;
+    var hint = afDevHint(), owner = null, before = afDevRead();
     function fail(r, t) { throw new Error((r && r.json && (r.json.message || r.json.msg)) || t); }
     return afDevPost('/auth/v1/verify', { type: 'email', email: email, token: code }).then(function (r) {
         if (!r.ok || !r.json.access_token) fail(r, 'That e-mail code is not right or is too old.');
@@ -4933,7 +4939,7 @@ function afDevPairFinish(email, code) {
         afDevWrite(s);
         return afDevPing();
     }).then(function (p) {
-        if (!p || !p.paired) { afDevDrop(); throw new Error('The server did not accept this device. Nothing changed.'); }
+        if (!p || !p.paired) { if (before) afDevWrite(before); else afDevDrop(); throw new Error('The server did not accept this device.' + (before ? ' The earlier pairing was kept.' : ' Nothing changed.')); }
         return p;
     }).then(function (p) { afDevLogoutOwner(owner); return p; }, function (e) { afDevLogoutOwner(owner); throw e; });
 }
@@ -4999,6 +5005,268 @@ function afDevOpenPairing() {
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else setTimeout(start, 0);
 })();
 /* AUTH3-END */
+/* AF44A-BEGIN "Phones and PCs" pairing box (office PC). The owner signs in once with the e-mail code; that sign-in lives only in the variable
+   AF44A.token (never localStorage / sessionStorage / cookies) and is signed out when the box closes or the page is left. The pairing code is
+   drawn as a QR here, by the QR library already inside this file: nothing is sent to any other web service. */
+var AF44A = { token: null, gen: 0, rows: [], links: null, linksNote: '', q: '', timer: null, poll: null, el: null, idle: null, last: 0 };
+var AF44A_IDLE_MS = 10 * 60 * 1000;   /* no click or key in the box for this long = closed and signed out (also with a remembered Admin Password) */
+var AF44A_HINT = /^dev-[a-z0-9]{4,32}$/;
+var AF44A_SITE = 'https://app.artzfolio.com/';
+function af44aEl(tag, css, text) { var e = document.createElement(tag); if (css) e.style.cssText = css; if (text !== undefined && text !== null) e.textContent = text; return e; }
+function af44aBtn(label, run, primary) {
+    var b = af44aEl('button', 'min-height:36px;padding:6px 12px;margin:0 6px 6px 0;border-radius:6px;border:1px solid #1B4F8A;cursor:pointer;font-size:14px;' +
+        (primary ? 'background:#1B4F8A;color:#fff;' : 'background:#fff;color:#1B4F8A;'), label);
+    b.type = 'button'; b.onclick = run; return b;
+}
+function af44aInput(label, type) {
+    var i = af44aEl('input', 'padding:8px;font-size:15px;border:1px solid #999;border-radius:6px;margin:0 6px 6px 0;min-width:220px;');
+    i.type = type || 'text'; i.placeholder = label; i.setAttribute('aria-label', label); i.autocomplete = 'off'; return i;
+}
+function af44aMsg(t) { var m = AF44A.el && AF44A.el.msg; if (m) m.textContent = t || ''; }
+function af44aLink(code) {
+    var base = AF44A_SITE;
+    try { if (location.protocol === 'https:' && /\/admin\/(index\.html)?$/.test(location.pathname)) base = new URL('../', location.href.split('#')[0].split('?')[0]).href; } catch (e) {}
+    return base + '#afpair=' + code;
+}
+function af44aQrSvg(text) { var q = qrcode(0, 'M'); q.addData(text); q.make(); return q.createSvgTag(5, 20); }
+function af44aStopQr() {
+    if (AF44A.timer) clearInterval(AF44A.timer);
+    if (AF44A.poll) clearInterval(AF44A.poll);
+    AF44A.timer = AF44A.poll = null;
+    if (AF44A.el && AF44A.el.qr) AF44A.el.qr.textContent = '';
+}
+function af44aSignOut(keepalive) {
+    var t = AF44A.token; AF44A.token = null; AF44A.gen++;
+    if (!t) return;
+    try { fetch(DB_URL + '/auth/v1/logout?scope=local', { method: 'POST', keepalive: !!keepalive, headers: { apikey: DB_ANON_KEY, Authorization: 'Bearer ' + t } }).catch(function () {}); } catch (e) {}
+}
+function af44aIdleCheck() {
+    if (!AF44A.el || Date.now() - AF44A.last < AF44A_IDLE_MS) return false;
+    af44aClose(); return true;
+}
+function af44aTouch(e) {
+    if (af44aIdleCheck()) { if (e && e.preventDefault) { e.preventDefault(); e.stopPropagation(); } return; }   /* a sleeping PC: the first click only closes */
+    AF44A.last = Date.now();
+}
+function af44aClose() {
+    if (AF44A.idle) clearInterval(AF44A.idle);
+    AF44A.idle = null;
+    af44aStopQr(); af44aSignOut();
+    AF44A.rows = []; AF44A.links = null; AF44A.q = '';
+    if (AF44A.el) { AF44A.el.root.remove(); AF44A.el = null; }
+}
+function af44aExpired() {
+    af44aStopQr(); AF44A.token = null; AF44A.gen++; AF44A.links = null;
+    af44aShowSignIn(); af44aMsg('The owner sign-in has ended. Sign in again.');
+}
+function af44aOpen() {
+    af44aClose();
+    var root = af44aEl('div', 'position:fixed;inset:0;z-index:2147482000;background:rgba(0,0,0,.55);overflow:auto;padding:20px;'); root.id = 'af44a-ov';
+    var card = af44aEl('div', 'background:#fff;color:#111;border-radius:12px;padding:18px;max-width:980px;margin:0 auto;font:14px/1.45 Arial,sans-serif;');
+    var head = af44aEl('div', 'display:flex;justify-content:space-between;align-items:center;gap:10px;');
+    head.appendChild(af44aEl('div', 'font-size:18px;font-weight:700;color:#0A1628;', 'Phones and PCs - pairing'));
+    head.appendChild(af44aBtn('Close and sign out', af44aClose));
+    var msg = af44aEl('div', 'min-height:20px;margin:6px 0;font-weight:700;color:#0A1628;'); msg.setAttribute('role', 'status');
+    var qr = af44aEl('div', ''), body = af44aEl('div', '');
+    card.appendChild(head); card.appendChild(msg); card.appendChild(qr); card.appendChild(body);
+    root.appendChild(card); document.body.appendChild(root);
+    AF44A.el = { root: root, msg: msg, qr: qr, body: body };
+    AF44A.last = Date.now(); AF44A.idle = setInterval(af44aIdleCheck, 15000);
+    ['click', 'keydown', 'input'].forEach(function (k) { root.addEventListener(k, af44aTouch, true); });
+    af44aShowSignIn();
+}
+function af44aShowSignIn() {
+    var b = AF44A.el && AF44A.el.body; if (!b) return;
+    b.textContent = '';
+    b.appendChild(af44aEl('div', 'margin-bottom:8px;', 'Owner sign-in. One e-mail code serves all the pairings you do while this box is open (about 1 hour). It is not saved on this PC. The box closes after 10 minutes without a click or key.'));
+    var email = af44aInput('Owner e-mail', 'email'), code = af44aInput('Code from the e-mail'); code.inputMode = 'numeric';
+    var r1 = af44aEl('div', ''), r2 = af44aEl('div', '');
+    r1.appendChild(email);
+    r1.appendChild(af44aBtn('1. Send the code', function () {
+        af44aMsg('Sending...');
+        afDevPairSend(String(email.value || '').trim()).then(function () { af44aMsg('Code sent. Type it below.'); }, function (e) { af44aMsg(e.message); });
+    }));
+    r2.appendChild(code);
+    r2.appendChild(af44aBtn('2. Sign in', function () { af44aSignIn(String(email.value || '').trim(), String(code.value || '').trim()); code.value = ''; }, true));
+    b.appendChild(r1); b.appendChild(r2);
+}
+function af44aSignIn(email, code) {
+    var gen = ++AF44A.gen;
+    af44aMsg('Signing in...');
+    return afDevPost('/auth/v1/verify', { type: 'email', email: email, token: code }).then(function (r) {
+        if (!r.ok || !r.json.access_token) { if (gen === AF44A.gen) af44aMsg('That e-mail code is not right or is too old.'); return; }
+        if (gen !== AF44A.gen || !AF44A.el) { afDevLogoutOwner(r.json.access_token); return; }   /* the box was closed meanwhile */
+        AF44A.token = r.json.access_token;
+        af44aMsg('Signed in.');
+        af44aShowList();
+        return af44aLoad();
+    }).catch(function () { if (gen === AF44A.gen) af44aMsg('No answer from the internet. Try again.'); });
+}
+/* paired or not: needs the read step oms_device_links_v1 (see the release notes). Without it the answer is "not known". */
+function af44aLinks() {
+    var t = AF44A.token, gen = AF44A.gen;
+    if (!t) return Promise.resolve(null);
+    return afDevPost('/rest/v1/rpc/oms_device_links_v1', {}, t).then(function (r) {
+        if (gen !== AF44A.gen) return null;
+        if (r.ok && r.json && r.json.ok === true && Array.isArray(r.json.links)) {
+            var m = {}; r.json.links.forEach(function (l) { m[l.device_hint] = l; });
+            AF44A.links = m; AF44A.linksNote = ''; return m;
+        }
+        if (r.status === 401) { af44aExpired(); return null; }
+        AF44A.links = null;
+        AF44A.linksNote = r.status === 404 ? '"Paired or not" and Unpair need one read-only database step that is not applied yet.' : 'The paired list could not be read.';
+        return null;
+    }).catch(function () { AF44A.links = null; AF44A.linksNote = 'The paired list could not be read.'; return null; });
+}
+function af44aDevices() {
+    if (!db) return Promise.resolve('The database is not reachable.');
+    var args = { p_caller_employee_code: getAdminPanelEmployeeCode() }, sec = getAdminSecret();
+    if (sec) args.p_admin_secret = sec;
+    return withTimeout(db.rpc('oms_admin_list_devices', args), 12000, 'Phones').then(function (res) {
+        if (res.error || !res.data || res.data.ok !== true) { AF44A.rows = []; return 'The device list could not be read here. You can still type the code shown on the phone.'; }
+        AF44A.rows = res.data.devices || []; return '';
+    }).catch(function () { AF44A.rows = []; return 'The device list could not be read here. You can still type the code shown on the phone.'; });
+}
+function af44aLoad() {
+    var gen = AF44A.gen;
+    return Promise.all([af44aDevices(), af44aLinks()]).then(function (a) {
+        if (gen !== AF44A.gen || !AF44A.el) return;
+        AF44A.listNote = a[0];
+        af44aPaint();
+    });
+}
+function af44aShowList() {
+    var b = AF44A.el && AF44A.el.body; if (!b) return;
+    b.textContent = '';
+    var how = af44aEl('div', 'margin-bottom:8px;', 'On the phone: open ArtzFolio, press "Pair this phone" (sign-in screen, or Settings > version). It shows its code. Find that code here and press Pair, then on the phone press "Scan the office QR".');
+    var typed = af44aInput('Code shown on the phone (dev-...)');
+    var r1 = af44aEl('div', ''); r1.appendChild(typed);
+    r1.appendChild(af44aBtn('Pair this code', function () {
+        var h = String(typed.value || '').trim().toLowerCase();
+        if (!AF44A_HINT.test(h)) { af44aMsg('Type the code exactly as the phone shows it: dev- and the letters and numbers after it.'); return; }
+        af44aPair(h);
+    }, true));
+    var q = af44aInput('Search code, name or person');
+    q.oninput = function () { AF44A.q = String(q.value || '').trim().toLowerCase(); af44aPaint(); };
+    var r2 = af44aEl('div', ''); r2.appendChild(q); r2.appendChild(af44aBtn('Refresh', function () { af44aMsg('Reading...'); af44aLoad().then(function () { af44aMsg(''); }); }));
+    var note = af44aEl('div', 'margin:4px 0;color:#9A6700;'), table = af44aEl('div', 'overflow-x:auto;');
+    b.appendChild(how); b.appendChild(r1); b.appendChild(r2); b.appendChild(note); b.appendChild(table);
+    AF44A.el.note = note; AF44A.el.table = table;
+    table.textContent = 'Reading the list...';
+}
+function af44aRows() {
+    var seen = {}, rows = (AF44A.rows || []).filter(function (r) { return r && r.device_hint; }).slice();
+    rows.forEach(function (r) { seen[r.device_hint] = 1; });
+    if (AF44A.links) Object.keys(AF44A.links).forEach(function (h) { if (!seen[h]) rows.push({ device_hint: h }); });
+    var rank = function (r) { return AF44A.links && AF44A.links[r.device_hint] ? 1 : 0; };
+    rows.sort(function (a, b) { return (rank(b) - rank(a)) || String(b.last_used || '').localeCompare(String(a.last_used || '')); });
+    if (AF44A.q) rows = rows.filter(function (r) {
+        return [r.device_hint, r.display_name, r.last_employee, r.last_employee_name].join(' ').toLowerCase().indexOf(AF44A.q) >= 0;
+    });
+    return rows;
+}
+function af44aWhen(v) { var d = new Date(v); return v && !isNaN(d.getTime()) ? d.toLocaleString() : ''; }
+function af44aOwnUserId(hint) {   /* this PC's own pairing can be removed even without the read step */
+    try { return hint === afDevHint() && afDevRead() ? afDevSub() : null; } catch (e) { return null; }
+}
+function af44aPaint() {
+    var el = AF44A.el; if (!el || !el.table) return;
+    el.note.textContent = [AF44A.listNote, AF44A.linksNote].filter(Boolean).join(' ');
+    var rows = af44aRows(), here = afDevHint();
+    el.table.textContent = '';
+    var t = af44aEl('table', 'width:100%;border-collapse:collapse;'), hr = af44aEl('tr', '');
+    ['Device code', 'Name', 'Last used by', 'Pairing', ''].forEach(function (h) { hr.appendChild(af44aEl('th', 'text-align:left;border-bottom:2px solid #1B4F8A;padding:5px;', h)); });
+    t.appendChild(hr);
+    rows.slice(0, 50).forEach(function (r) {
+        var h = r.device_hint, l = AF44A.links ? AF44A.links[h] : null, tr = af44aEl('tr', '');
+        var td = function (text) { var c = af44aEl('td', 'border-bottom:1px solid #E2E8F0;padding:5px;vertical-align:top;', text); tr.appendChild(c); return c; };
+        td(h + (h === here ? ' (this PC)' : ''));
+        td(r.display_name && r.display_name !== h ? r.display_name : '');
+        td(r.last_employee ? r.last_employee + (r.last_employee_name ? ' (' + r.last_employee_name + ')' : '') + (r.last_used ? ', ' + af44aWhen(r.last_used) : '') : '');
+        td((r.blocked ? 'Blocked. ' : '') + (AF44A.links ? (l ? 'Paired' + (l.paired_at ? ' ' + af44aWhen(l.paired_at) : '') : 'Not paired') : (af44aOwnUserId(h) ? 'Paired (this PC)' : 'Not known')));
+        var act = td('');
+        if (!r.blocked && AF44A_HINT.test(h)) act.appendChild(af44aBtn('Pair', function () { af44aPair(h); }, true));
+        var uid = (l && l.user_id) || af44aOwnUserId(h);
+        var u = af44aBtn('Unpair', function () { af44aUnpair(h, uid); });
+        if (!uid) { u.disabled = true; u.style.opacity = '.45'; u.title = AF44A.links ? 'Not paired' : 'Needs the read-only database step'; }
+        act.appendChild(u);
+        t.appendChild(tr);
+    });
+    el.table.appendChild(t);
+    el.table.appendChild(af44aEl('div', 'margin-top:6px;color:#6B7280;', rows.length ? 'Showing ' + Math.min(50, rows.length) + ' of ' + rows.length + '. Use the search box for the others.' : 'No device matches.'));
+}
+function af44aPair(hint) {
+    var t = AF44A.token, gen = AF44A.gen;
+    if (!t) { af44aExpired(); return Promise.resolve(); }
+    af44aStopQr();
+    var before = AF44A.links && AF44A.links[hint] ? String(AF44A.links[hint].paired_at || '') : '';
+    af44aMsg('Making a code for ' + hint + '...');
+    return afDevPost('/functions/v1/device-pair', { action: 'start', device_hint: hint, register: true }, t).then(function (r) {
+        if (gen !== AF44A.gen || !AF44A.el) return;
+        if (r.status === 401) { af44aExpired(); return; }
+        if (!r.ok || !r.json.pair_code) { af44aMsg((r.json && (r.json.message || r.json.msg)) || 'Pairing was refused.'); return; }
+        af44aShowQr(hint, r.json.pair_code, before);
+    }).catch(function () { if (gen === AF44A.gen) af44aMsg('No answer from the internet. Try again.'); });
+}
+function af44aShowQr(hint, code, before) {
+    var q = AF44A.el.qr, link = af44aLink(code), until = Date.now() + 600000;
+    af44aStopQr();
+    af44aMsg('');
+    var box = af44aEl('div', 'border:2px solid #1B4F8A;border-radius:10px;padding:12px;margin-bottom:12px;text-align:center;');
+    box.appendChild(af44aEl('div', 'font-size:17px;font-weight:700;', 'Code for ' + hint));
+    box.appendChild(af44aEl('div', 'margin:4px 0;', 'On that phone: open ArtzFolio, press "Pair this phone", then "Scan the office QR". Show it to that phone only.'));
+    var pic = af44aEl('div', 'display:inline-block;background:#fff;');
+    try { pic.innerHTML = af44aQrSvg(link); } catch (e) { pic.textContent = 'The QR could not be drawn. Use the link.'; }
+    box.appendChild(pic);
+    var left = af44aEl('div', 'font-weight:700;'); box.appendChild(left);
+    var inp = af44aInput('Pairing link'); inp.value = link; inp.readOnly = true; inp.style.width = '70%'; inp.onclick = function () { inp.select(); };
+    var row = af44aEl('div', 'margin-top:6px;'); row.appendChild(inp);
+    row.appendChild(af44aBtn('Copy link', function () {
+        inp.select();
+        var done = function () { af44aMsg('Link copied. It works once, for this phone only, for 10 minutes.'); };
+        if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(link).then(done, function () { af44aMsg('Select the link and press Ctrl+C.'); });
+        else { try { document.execCommand('copy'); done(); } catch (e) { af44aMsg('Select the link and press Ctrl+C.'); } }
+    }));
+    row.appendChild(af44aBtn('Hide the code', function () { af44aStopQr(); }));
+    box.appendChild(row);
+    q.appendChild(box);
+    var tick = function () {
+        var s = Math.round((until - Date.now()) / 1000);
+        if (s <= 0) { af44aStopQr(); af44aMsg('The code for ' + hint + ' is too old now. Press Pair again.'); return; }
+        left.textContent = 'Works once. Time left: ' + Math.floor(s / 60) + ':' + ('0' + (s % 60)).slice(-2);
+    };
+    tick(); AF44A.timer = setInterval(tick, 1000);
+    if (AF44A.links) AF44A.poll = setInterval(function () {
+        af44aLinks().then(function (m) {
+            if (!m || !AF44A.poll) return;
+            var l = m[hint];
+            if (l && String(l.paired_at || '') !== before) { af44aStopQr(); af44aMsg('PAIRED: ' + hint + '.'); af44aPaint(); }
+        });
+    }, 5000);
+}
+function af44aUnpair(hint, userId) {
+    var t = AF44A.token, gen = AF44A.gen;
+    if (!t) { af44aExpired(); return Promise.resolve(); }
+    if (!userId) return Promise.resolve();
+    if (!window.confirm('Unpair ' + hint + '? That phone or PC loses its pairing at once.')) return Promise.resolve();
+    var own = af44aOwnUserId(hint) === userId;
+    af44aStopQr(); af44aMsg('Unpairing ' + hint + '...');
+    return afDevPost('/functions/v1/device-pair', { action: 'unpair', device_user_id: userId }, t).then(function (r) {
+        if (gen !== AF44A.gen || !AF44A.el) return;
+        if (r.status === 401) { af44aExpired(); return; }
+        if (!r.ok || !r.json.ok) { af44aMsg((r.json && r.json.message) || 'Unpairing was refused.'); return; }
+        if (own) afDevDrop();
+        return af44aLoad().then(function () { af44aMsg('Unpaired: ' + hint + '.'); });
+    }).catch(function () { if (gen === AF44A.gen) af44aMsg('No answer from the internet. Try again.'); });
+}
+(function () {
+    function start() {
+        document.addEventListener('click', function (e) { var t = e.target; if (t && t.closest && t.closest('.af44a-open')) af44aOpen(); });
+        window.addEventListener('pagehide', function () { if (AF44A.el) { af44aSignOut(true); af44aClose(); } });
+    }
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else setTimeout(start, 0);
+})();
+/* AF44A-END */
 var db = null;
 var dbOnline = false;
 try {
@@ -5656,6 +5924,7 @@ function ensureSecretScreenEscapeHatch() {
   });
 }
 function showLoginScreen(message) {
+  try { af44aClose(); } catch (af44e) {}   /* AF44 */
   document.getElementById('app-shell').style.display = 'none';
   document.getElementById('employee-login-screen').style.display = 'none';
   document.getElementById('login-screen').style.display = 'flex';
@@ -5671,6 +5940,7 @@ function showLoginScreen(message) {
 // established here before anything else, including before a READ_ONLY_ADMIN
 // would ever see (or need) the secret screen.
 function showEmployeeLoginScreen(message) {
+  try { af44aClose(); } catch (af44e) {}   /* AF44 */
   document.getElementById('app-shell').style.display = 'none';
   document.getElementById('login-screen').style.display = 'none';
   document.getElementById('employee-login-screen').style.display = 'flex';
@@ -5689,6 +5959,7 @@ function showAppShell() {
   applyReadOnlyModeToUI();
 }
 function adminLogout() {
+  try { af44aClose(); } catch (af44e) {}   /* AF44 */
   var w12p = null; try { w12p = w12RevokeHere(); } catch (w12e) {}   /* RC41-v283-2 W12: Logout forgets this computer */
   clearAdminSecret();
   clearAdminPanelSession();
@@ -5815,6 +6086,8 @@ function w12Resume() {
 // password / secret / PIN box blanked, the held cost PIN forgotten, every loaded table emptied, the hidden panel made inert.
 // The first Admin Password typed after a lock reloads the page, so nothing from before the lock is re-used.
 function w12Lock() {
+  try { af44aClose(); } catch (af44e) {}   /* AF44 */
+  try { var af44b = document.getElementById('afDevBox'); if (af44b) af44b.remove(); } catch (af44e2) {}
   clearAdminSecret();
   try { unsubscribeDashboardRealtime(); unsubscribeAuditRealtime(); } catch (e) {}
   W12.locked = true;
@@ -14789,7 +15062,8 @@ var A89_IA = [
       { id: 'signed', label: 'Phones signed in', page: 'a89signed', desc: 'Phones where someone is signed in right now. Sign one phone out, or sign a person out of all their phones.' },
       { id: 'phones', label: 'All phones', page: 'devices', desc: 'Every phone that has ever used the app. Give a phone a name you recognise, or block a lost phone.' },
       { id: 'adminpcs', label: 'Admin panel computers', page: 'a89adminpcs', desc: 'Office computers kept signed in to this Admin panel. Sign one out if it is shared or lost.' },
-      { id: 'pcs', label: 'Windows PCs (desktop app)', page: 'pcs', desc: 'Windows PCs running the ArtzFolio desktop app. Block a lost PC (it stops within 10 minutes), or unblock it again. Type your PIN, then press Show computers.' } ] },
+      { id: 'pcs', label: 'Windows PCs (desktop app)', page: 'pcs', desc: 'Windows PCs running the ArtzFolio desktop app. Block a lost PC (it stops within 10 minutes), or unblock it again. Type your PIN, then press Show computers.' },
+      { id: 'pair', label: 'Phones and PCs (pairing)', page: 'a99pair', desc: 'Pair a phone or PC with a QR code, or remove a pairing.' } ] },
     { id: 'roles', label: 'Who can do what', page: 'secdata', sec: 'roles', desc: 'What each kind of account is allowed to do. Read only.' } ] },
   { id: 'inventory', label: 'Inventory', tabs: [
     { id: 'stock', label: 'Products and stock', page: 'sku', desc: 'Search any product: stock on hand, bins, reorder level and prices. Correct a count from its row.' },
