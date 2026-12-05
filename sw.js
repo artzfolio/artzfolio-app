@@ -166,7 +166,8 @@
 // v146 (2026-12-05): for App v234h26 (v234h26 = v234h25 + Today full width, short status block (v45i)). Changed here: cache name only.
 // v147 (2026-12-05): for App v234h27 (v234h27 = v234h26 + late-order sheet and plain count definitions (v45j)). Changed here: cache name only.
 // v148 (2026-12-05): for App v234h30 (v234h30 = v234h27 + screen clean-up (v45k)). Changed here: cache name only.
-const CACHE_NAME = 'artzfolio-oms-shell-v148';
+// v150 (2026-12-05): for App v234h33 (v234h33 = v234h30 + second screen clean-up and late-bill panel (v45m)). Changed here: cache name only.
+const CACHE_NAME = 'artzfolio-oms-shell-v150';
 const OPTIONAL_FILES = ['./zxing_reader_3.1.4.js', './zxing_reader_3.1.4.wasm'];
 const SHELL_FILES = ['./index.html', './manifest.json', './icon.svg'];
 
