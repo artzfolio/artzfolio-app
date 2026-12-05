@@ -156,7 +156,8 @@
 // v132 (2026-12-04): for App v234h13 (v234h13 = v234h11 + sign-in lasts 7 days for new sign-ins + pairing box in front of the sign-in box). Changed here: cache name only.
 // v133 (2026-12-04): for App v234h14 (v234h14 = v234h13 + one stock search at a time, clearer order card, paired-device token renewal). Changed here: cache name only.
 // v135 (2026-12-04): for App v234h16 (v234h16 = v234h14 + stock filters applied again when the stock status arrives). Changed here: cache name only.
-const CACHE_NAME = 'artzfolio-oms-shell-v135';
+// v137 (2026-12-05): for App v234h18 (v234h18 = v234h16 + phone pairing from the office PC (v44b)). Changed here: cache name only.
+const CACHE_NAME = 'artzfolio-oms-shell-v137';
 const OPTIONAL_FILES = ['./zxing_reader_3.1.4.js', './zxing_reader_3.1.4.wasm'];
 const SHELL_FILES = ['./index.html', './manifest.json', './icon.svg'];
 
