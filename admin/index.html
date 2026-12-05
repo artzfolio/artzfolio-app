@@ -3414,7 +3414,7 @@ body.a90-lean .perm-row:has(#add-emp-perm-customers),body.a90-lean .perm-row:has
     </label>
     <button class="login-btn" id="login-submit-btn" onclick="attemptAdminLogin()">Enter Admin Panel</button>
     <div class="login-err" id="login-err-msg"></div>
-    <div class="login-hint">The Admin Password is asked every time. Your password is kept only in this browser tab's memory. It is never saved on the computer and is cleared when the tab closes.</div>
+    <div class="login-hint">The Admin Password is asked every time. Your password is held only while this page is open. It is never saved on the computer, and is asked again after the page is refreshed or closed.</div>
 
     <div id="fp-wrap" style="display:none;margin-top:14px;text-align:center;"><!-- RC41-v283-1 (v2.80 merge) -->
       <a href="#" id="fp-link" onclick="fpOpen();return false;" style="font-size:var(--t-body);color:#1d4ed8;text-decoration:underline;">Forgot Admin Password?</a>
@@ -3490,7 +3490,7 @@ body.a90-lean .perm-row:has(#add-emp-perm-customers),body.a90-lean .perm-row:has
     <div class="sidebar-footer">
       <div class="af-fs-side"><div class="af-fs-t">Text size</div><div id="af-fs-ctl-side"></div></div>
       <button class="logout-btn" onclick="adminLogout()">Sign out</button>   <!-- ADM-v258 A-01 -->
-      <div class="ver-footer">ArtzFolio Super App - Admin Panel v2.93o</div><!-- RC41-v282-V RC41-v283-V RC41-v284-V RC41-v285-V RC41-v286-V -->
+      <div class="ver-footer">ArtzFolio Super App - Admin Panel v2.93p</div><!-- RC41-v282-V RC41-v283-V RC41-v284-V RC41-v285-V RC41-v286-V -->
     </div>
   </div>
 
@@ -5782,15 +5782,13 @@ document.addEventListener('DOMContentLoaded', function () {
 // ── ADMIN SECRET / SESSION ───────────────────────────────────────
 var ADMIN_SECRET_KEY = 'oms_admin_secret';
 
-function getAdminSecret() {
-  try { return sessionStorage.getItem(ADMIN_SECRET_KEY) || ''; } catch (e) { return ''; }
-}
-function setAdminSecret(v) {
-  try { sessionStorage.setItem(ADMIN_SECRET_KEY, v); } catch (e) {}
-}
-function clearAdminSecret() {
-  try { sessionStorage.removeItem(ADMIN_SECRET_KEY); } catch (e) {}
-}
+/* v45g (audit M-4): the Admin Password lives in this page's memory only - never in any browser storage. A reload asks for it again.
+   A copy left by an older version in this tab is deleted. */
+var ADMIN_PW_MEM = '';
+try { sessionStorage.removeItem(ADMIN_SECRET_KEY); } catch (e) {}
+function getAdminSecret() { return ADMIN_PW_MEM || ''; }
+function setAdminSecret(v) { ADMIN_PW_MEM = String(v || ''); }
+function clearAdminSecret() { ADMIN_PW_MEM = ''; }
 
 // v2.14 (Master Prompt v17, Part A) — "Remember this device" for the Admin
 // Secret screen. Mirrors the App's own OMS_REMEMBER_KEY pattern exactly:
@@ -6084,7 +6082,7 @@ function adminLogout() {
 // that the database keeps only as a sha256; oms_tok_ping(code, token) on reopen checks it and slides its 30 days. The database
 // ends it by itself on a PIN change, a role change, Deactivate, Archive, a lock, or 30 days without use (W1 rules).
 // Kept in localStorage: employee code, name, role, the token and its short id. NEVER the Admin Password and NEVER the PIN.
-// Every admin call needs the Admin Password, so it stays in this tab only (sessionStorage, as before): on reopen the person
+// Every admin call needs the Admin Password, so it stays in this page's memory only (v45g): on reload or reopen the person
 // skips the code + PIN and types only the Admin Password. 30 minutes without use locks the panel (password only) instead
 // of signing out. Logout and "Sign in as a different employee" forget this computer.
 var W12_KEY = 'oms_admin_pc_signin_v1';
@@ -6190,8 +6188,13 @@ function w12Lock() {
   try { unsubscribeDashboardRealtime(); unsubscribeAuditRealtime(); } catch (e) {}
   W12.locked = true;
   try { w12Scrub(); } catch (e2) {}
-  showLoginScreen('Locked after 30 minutes without use. This computer still keeps you signed in: type the Admin Password to carry on.');
+  /* v45g: rebuild now (the password is in memory only: a reload after typing it would ask twice). Offline: stay on the scrubbed page. */
+  if (!(typeof navigator !== 'undefined' && navigator.onLine === false)) {
+    try { sessionStorage.setItem('oms_admin_locked', '1'); location.reload(); return; } catch (e3) {}
+  }
+  showLoginScreen(W12_LOCK_MSG);
 }
+var W12_LOCK_MSG = 'Locked after 30 minutes without use. This computer still keeps you signed in: type the Admin Password to carry on.';
 function w12Scrub() {
   var d = document, i, L;
   try { costaPinCancel(); } catch (e0) {}
@@ -6297,7 +6300,10 @@ setInterval(function () {
   // like the sessionStorage case already was, never blindly trusted.
   if (!cached) {
     var remembered = loadRememberedSecret();
-    if (!remembered) { showLoginScreen(''); return; }
+    if (!remembered) {
+      var locked = false; try { locked = sessionStorage.getItem('oms_admin_locked') === '1'; sessionStorage.removeItem('oms_admin_locked'); } catch (e) {}
+      showLoginScreen(locked ? W12_LOCK_MSG : 'The page was loaded again. Type the Admin Password to carry on.'); return;
+    }
     showLoginScreen('Verifying remembered device...');
     verifyAdminSecret(remembered, function () {
       lastActivityAt = Date.now();
