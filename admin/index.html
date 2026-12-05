@@ -3469,6 +3469,7 @@ body.a90-lean .perm-row:has(#add-emp-perm-customers),body.a90-lean .perm-row:has
       <li class="nav-item" data-page="a89signed" style="display:none"></li>
       <li class="nav-item" data-page="a89adminpcs" style="display:none"></li>
       <li class="nav-item" data-page="a99pair" style="display:none"></li>
+      <li class="nav-item" data-page="a45sites" style="display:none"></li>
       <li class="nav-item" data-page="a89rare" style="display:none"></li>
       <li class="nav-item" data-page="a89modules" style="display:none"></li>
       <li class="nav-item active" data-page="dashboard" onclick="switchPage('dashboard')"><span class="nav-icon">📊</span><span class="nav-label">Overview</span></li>
@@ -3489,7 +3490,7 @@ body.a90-lean .perm-row:has(#add-emp-perm-customers),body.a90-lean .perm-row:has
     <div class="sidebar-footer">
       <div class="af-fs-side"><div class="af-fs-t">Text size</div><div id="af-fs-ctl-side"></div></div>
       <button class="logout-btn" onclick="adminLogout()">Sign out</button>   <!-- ADM-v258 A-01 -->
-      <div class="ver-footer">ArtzFolio Super App - Admin Panel v2.93j</div><!-- RC41-v282-V RC41-v283-V RC41-v284-V RC41-v285-V RC41-v286-V -->
+      <div class="ver-footer">ArtzFolio Super App - Admin Panel v2.93m</div><!-- RC41-v282-V RC41-v283-V RC41-v284-V RC41-v285-V RC41-v286-V -->
     </div>
   </div>
 
@@ -4513,6 +4514,17 @@ body.a90-lean .perm-row:has(#add-emp-perm-customers),body.a90-lean .perm-row:has
       </div>
     </div>
     <!-- A89: Team > Devices > Admin panel computers (moved here from People) -->
+    <div class="page" id="page-a45sites">
+      <div class="page-header"><div><div class="page-title">Warehouses and sellers</div><div class="page-sub">Your own warehouse site codes, and the seller / partner accounts whose orders you ship from your own warehouse. Each company keeps its own lists.</div></div></div>
+      <div class="e2-keep"><button type="button" class="btn btn-primary" data-a45="show">Show the lists (PIN)</button><div class="result-msg" id="a45-msg"></div>
+      <h3>Site codes</h3><table><thead><tr><th>Code</th><th>Whose</th></tr></thead><tbody id="a45-body"></tbody></table><div class="hint-text" id="a45-unknown"></div>
+      <div style="margin-top:8px;"><input type="text" id="a45-code" maxlength="10" placeholder="Site code" style="text-transform:uppercase"> <button type="button" class="btn btn-primary" data-a45="save">Add as ours (PIN)</button> <button type="button" class="btn" data-a45="savenot">Mark as not ours (PIN)</button> <button type="button" class="btn" data-a45="remove">Remove (PIN)</button></div>
+      <h3>Seller / partner accounts</h3><div style="overflow-x:auto"><table><thead><tr><th>Name</th><th>Seller name on label</th><th>Channel code</th><th>Prefix</th><th>Words on invoice</th><th>On/Off</th><th></th></tr></thead><tbody id="a45-sellers"></tbody></table></div>
+      <div style="margin-top:8px;"><input type="hidden" id="a45-id"><input type="text" id="a45-name" maxlength="80" placeholder="Name"> <input type="text" id="a45-label_seller" maxlength="80" placeholder="Seller name on label"> <input type="text" id="a45-channel_code" maxlength="20" placeholder="Channel code"> <input type="text" id="a45-prefix" maxlength="6" placeholder="Prefix"> <input type="text" id="a45-invoice_words" maxlength="300" placeholder="Words on invoice, comma between"> <label><input type="checkbox" id="a45-active"> On</label> <button type="button" class="btn btn-primary" data-a45="seller">Save account (PIN)</button> <button type="button" class="btn" data-a45="new">Clear boxes</button></div>
+      <h3>AOMS read code</h3><p class="hint-text">The AOMS tool needs this code to read the lists above. Owner or Admin only.</p><div class="hint-text" id="a45-codestate"></div>
+      <button type="button" class="btn btn-primary" data-a45="newcode">Make a new read code (PIN)</button>
+      <div id="a45-newcode-wrap" hidden><input type="text" id="a45-newcode" readonly autocomplete="off" style="width:100%;max-width:520px" onfocus="this.select()"> <button type="button" class="btn" data-a45="hidecode">I have copied it</button></div></div>
+    </div>
     <div class="page" id="page-a99pair">
       <div class="page-header"><div><div class="page-title">Phones and PCs</div><div class="page-sub">Pair a phone or PC from this office PC, or remove a pairing.</div></div></div>
       <div class="e2-keep"><button type="button" class="btn btn-primary af44a-open">Open phone and PC pairing</button>
@@ -5005,6 +5017,90 @@ function afDevOpenPairing() {
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else setTimeout(start, 0);
 })();
 /* AUTH3-END */
+/* AF45-ADMIN-BEGIN: Own / not own warehouse sites, seller / partner accounts and the AOMS read code of this company.
+   PIN each time; nothing is kept. The read code is shown once and never written anywhere by this page. */
+(function () {
+    'use strict';
+    var D = document, busy = false, sellers = [], timer = null;
+    var F = ['name', 'label_seller', 'channel_code', 'prefix', 'invoice_words'];
+    function $(id) { return D.getElementById(id); }
+    function msg(t, ok) { var m = $('a45-msg'); if (m) { m.className = 'result-msg ' + (ok ? 'ok' : 'err'); m.textContent = t || ''; } }
+    function hideCode() { var c = $('a45-newcode'); if (c) c.value = ''; var w = $('a45-newcode-wrap'); if (w) w.hidden = true; if (timer) { clearTimeout(timer); timer = null; } }
+    function showCode(code) {
+        var c = $('a45-newcode'), w = $('a45-newcode-wrap'); if (!c || !w) return;
+        c.value = String(code || ''); w.hidden = false; timer = setTimeout(hideCode, 180000);
+    }
+    function paint(d) {
+        var b = $('a45-body'); if (!b) return;
+        b.innerHTML = (d.rows || []).map(function (r) { return '<tr><td>' + esc(r.site_code) + '</td><td>' + (r.is_own ? 'Yours' : 'Not yours (its orders are hidden)') + '</td></tr>'; }).join('') ||
+            '<tr class="empty-row"><td colspan="2">No site listed yet.</td></tr>';
+        var u = $('a45-unknown');
+        if (u) u.innerHTML = (d.unknown || []).length ? '<p>Site codes seen on orders but not marked yet. Their orders stay visible as "unknown site". Is each one yours?</p>' + d.unknown.map(function (x) {
+            return '<p><b>' + esc(x.site_code) + '</b> (' + esc(String(x.orders)) + ' orders) <button type="button" class="btn" data-a45="mine" data-code="' + esc(x.site_code) + '">It is ours (PIN)</button> ' +
+                '<button type="button" class="btn" data-a45="notmine" data-code="' + esc(x.site_code) + '">Not ours (PIN)</button></p>';
+        }).join('') : '';
+        var k = $('a45-codestate');
+        if (k) k.textContent = d.read_code ? 'A read code exists, made ' + String(d.read_code.set_at || '').slice(0, 10) + ' by ' + (d.read_code.set_by || '') + '. It cannot be shown again.' : 'No read code yet. AOMS cannot read these lists until one is made.';
+        sellers = d.sellers || [];
+        var s = $('a45-sellers');
+        if (s) s.innerHTML = sellers.map(function (x, i) {
+            return '<tr><td>' + esc(x.name) + '</td><td>' + esc(x.label_seller || '') + '</td><td>' + esc(x.channel_code || '') + '</td><td>' + esc(x.prefix || '') + '</td><td>' +
+                esc((x.invoice_words || []).join(', ')) + '</td><td>' + (x.active ? 'On' : 'Off') + '</td><td><button type="button" class="btn" data-a45="edit" data-i="' + i + '">Change</button></td></tr>';
+        }).join('') || '<tr class="empty-row"><td colspan="7">No account listed yet.</td></tr>';
+    }
+    function fill(x) {
+        F.forEach(function (k) { var e = $('a45-' + k); if (e) e.value = x ? (k === 'invoice_words' ? (x[k] || []).join(', ') : (x[k] || '')) : ''; });
+        var i = $('a45-id'), on = $('a45-active'); if (i) i.value = x ? String(x.account_id) : ''; if (on) on.checked = !!(x && x.active);
+    }
+    function run(fn, extra, then) {
+        if (busy) return;
+        var me = (typeof getAdminPanelEmployeeCode === 'function' ? (getAdminPanelEmployeeCode() || '') : '').trim().toUpperCase();
+        if (!me) { msg('You are not signed in with an employee code. Sign in again.', false); return; }
+        busy = true;
+        a59AskPin(me).then(function (pin) {
+            if (pin === null) { msg('No PIN typed. Nothing was done.', false); return null; }
+            var a = { p_employee_code: me, p_pin: pin }; Object.keys(extra).forEach(function (k) { a[k] = extra[k]; });
+            return withTimeout(db.rpc(fn, a), 15000, 'Warehouse settings');
+        }).then(function (res) {
+            busy = false; if (!res) return;
+            if (res.error) { msg('Not done. ' + (res.error.message || ''), false); return; }
+            var d = res.data || {};
+            if (!d.ok) { msg(d.message || 'Refused.', false); return; }
+            then(d);
+        }).catch(function () { busy = false; msg('No answer from the database. Try again.', false); });
+    }
+    function saveSite(code, remove, own) {
+        run('oms_fulfil_site_save_s', { p_site_code: code, p_remove: remove, p_note: null, p_is_own: own }, function () { msg('Saved. Press Show the lists to see it.', true); });
+    }
+    D.addEventListener('click', function (ev) {
+        var t = ev.target && ev.target.closest ? ev.target.closest('[data-a45]') : null;
+        if (!t) { if (ev.target && ev.target.closest && ev.target.closest('.nav-item')) hideCode(); return; }
+        var a = t.getAttribute('data-a45');
+        if (a === 'hidecode') { hideCode(); return; }
+        if (a === 'newcode') {
+            if (!window.confirm('Make a new AOMS read code? Any older code stops working at once. The new code is shown only once.')) return;
+            hideCode();
+            run('oms_aoms_code_new_s', {}, function (d) { showCode(d.read_code); msg('New code made. Copy it into AOMS now: it cannot be shown again.', true); });
+            return;
+        }
+        if (a === 'show') { run('oms_fulfil_site_list_s', {}, function (d) { paint(d); msg('Shown.', true); }); return; }
+        if (a === 'edit') { fill(sellers[Number(t.getAttribute('data-i'))]); msg('Change the boxes below, then press Save account.', true); return; }
+        if (a === 'new') { fill(null); msg('Type the new account, then press Save account.', true); return; }
+        if (a === 'mine' || a === 'notmine') { saveSite(String(t.getAttribute('data-code') || ''), false, a === 'mine'); return; }
+        if (a === 'seller') {
+            var acc = { account_id: String(($('a45-id') || {}).value || ''), active: !!($('a45-active') || {}).checked };
+            F.forEach(function (k) { acc[k] = String(($('a45-' + k) || {}).value || '').trim(); });
+            if (!acc.name) { msg('Type the account name.', false); return; }
+            if (acc.active && !(acc.label_seller && acc.channel_code && acc.prefix && acc.invoice_words)) { msg('To switch it on, fill label name, channel code, prefix and invoice words.', false); return; }
+            run('oms_seller_save_s', { p_account: acc }, function () { fill(null); msg('Saved. Press Show the lists to see it.', true); });
+            return;
+        }
+        var code = String(($('a45-code') || {}).value || '').trim().toUpperCase();
+        if (!/^[A-Z0-9]{3,10}$/.test(code)) { msg('Type the site code (3 to 10 letters or digits).', false); return; }
+        saveSite(code, a === 'remove', a !== 'savenot');
+    });
+})();
+/* AF45-ADMIN-END */
 /* AF44A-BEGIN "Phones and PCs" pairing box (office PC). The owner signs in once with the e-mail code; that sign-in lives only in the variable
    AF44A.token (never localStorage / sessionStorage / cookies) and is signed out when the box closes or the page is left. The pairing code is
    drawn as a QR here, by the QR library already inside this file: nothing is sent to any other web service. */
@@ -15064,7 +15160,8 @@ var A89_IA = [
       { id: 'adminpcs', label: 'Admin panel computers', page: 'a89adminpcs', desc: 'Office computers kept signed in to this Admin panel. Sign one out if it is shared or lost.' },
       { id: 'pcs', label: 'Windows PCs (desktop app)', page: 'pcs', desc: 'Windows PCs running the ArtzFolio desktop app. Block a lost PC (it stops within 10 minutes), or unblock it again. Type your PIN, then press Show computers.' },
       { id: 'pair', label: 'Phones and PCs (pairing)', page: 'a99pair', desc: 'Pair a phone or PC with a QR code, or remove a pairing.' } ] },
-    { id: 'roles', label: 'Who can do what', page: 'secdata', sec: 'roles', desc: 'What each kind of account is allowed to do. Read only.' } ] },
+    { id: 'roles', label: 'Who can do what', page: 'secdata', sec: 'roles', desc: 'What each kind of account is allowed to do. Read only.' },
+    { id: 'sites', label: 'Warehouses and sellers', page: 'a45sites', desc: 'Your own warehouse site codes and the seller accounts you ship for.' } ] },
   { id: 'inventory', label: 'Inventory', tabs: [
     { id: 'stock', label: 'Products and stock', page: 'sku', desc: 'Search any product: stock on hand, bins, reorder level and prices. Correct a count from its row.' },
     { id: 'bins', label: 'Bins', page: 'bins', desc: 'Every shelf bin and what it holds. Merge two bins, or fix a typo in a bin code.' },
