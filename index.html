@@ -4009,7 +4009,7 @@ button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-vis
 </style>
 </head>
 <body>
-<div class="ver-corner" id="verCornerBadge">v234h23</div>
+<div class="ver-corner" id="verCornerBadge">v234h24</div>
 <!-- v112: the full-screen SKU page (opened by a12OpenSku) -->
 <div class="a12-skupage" id="a12-skupage"><div class="a12-sphead"><button type="button" onclick="a12CloseSku()">&larr; Back</button><div id="a12-sp-title" style="flex:1"></div><button type="button" onclick="shOpen('sku')" aria-label="Share this product page">&#128228; Share</button></div><div class="a12-spbody" id="a12-sp-body"></div></div>
 <!-- v63: Gap 2 — offline write-queue indicator. Hidden (display:none) unless
@@ -5234,7 +5234,7 @@ button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-vis
 
             <!-- Version -->
             <div class="ver-badge">
-                <div class="ver-name">&#128230; ArtzFolio Super App v234h23</div>
+                <div class="ver-name">&#128230; ArtzFolio Super App v234h24</div>
                 <div class="af44-row" style="text-align:center;margin-top:10px;font-size:var(--t-meta);color:#5B6470;"><div class="af44-code" style="margin-bottom:4px;"></div><button type="button" class="af44-open" style="min-height:44px;padding:0 16px;border:1.5px solid #1B4F8A;border-radius:10px;background:#fff;color:#1B4F8A;font-weight:700;">Pair this phone</button></div>
                 <div class="ver-sub">Tap the button below to see what is new in this version.</div>
                 <button class="settings-btn" style="min-height:46px" onclick="wnOpen()">What is new and what is done</button>
@@ -7195,7 +7195,7 @@ body.bl-x4m.bl-x4m-strip #crm-tab .settings-btn[onclick="xmGo('crm','list',{})"]
             { k: 'priority', l: 'Priority', t: 'list', list: 'prio', h: '1 = most urgent, 3 = normal.', ex: 3 },
             { k: 'note', l: 'Note', t: 'text', len: 500, h: 'Optional note.', ex: 'For festival orders' }] }
     };
-    var LISTS = { gst: [0, 5, 12, 18, 28], onoff: ['ON', 'OFF'], yesno: ['YES', 'NO'], prio: [1, 2, 3], ctype: ['RETAIL', 'WHOLESALE', 'BUSINESS', 'DISTRIBUTOR', 'OTHER'], channels: ['Amazon', 'Flipkart', 'Shopify', 'Offline', 'Other'].filter(function (c) { return !(typeof uiOn === 'function' && uiOn() && c === 'Flipkart'); }), bins: ['A-01', 'A-02', 'B-01', 'B-02'], uoms: ['PCS', 'KG', 'MTR', 'SQFT', 'LTR', 'BOX'] };
+    var LISTS = { gst: [0, 5, 12, 18, 28], onoff: ['ON', 'OFF'], yesno: ['YES', 'NO'], prio: [1, 2, 3], ctype: ['RETAIL', 'WHOLESALE', 'BUSINESS', 'DISTRIBUTOR', 'OTHER'], channels: ['Amazon', 'Shopify', 'Offline', 'Other'], bins: ['A-01', 'A-02', 'B-01', 'B-02'], uoms: ['PCS', 'KG', 'MTR', 'SQFT', 'LTR', 'BOX'] };
     var GENERIC_NOTE = 'The lists are examples until the app fills them from your own data; a value not in the list is refused with a plain message.';
     var FONT = { name: 'Arial', size: 10 };
     var SOFTL = { bins: 1, uoms: 1, channels: 1, ctype: 1 };
@@ -7312,6 +7312,7 @@ body.bl-x4m.bl-x4m-strip #crm-tab .settings-btn[onclick="xmGo('crm','list',{})"]
                         if (col.t === 'int') { if (!/^-?[0-9]+$/.test(v)) { errors.push({ row: r, col: col.l, msg: where + 'must be a whole number.' }); bad = true; } else if (Number(v) < col.min || Number(v) > col.max) { errors.push({ row: r, col: col.l, msg: where + 'must be from ' + col.min + ' to ' + col.max + '.' }); bad = true; } }
                         else if (col.t === 'dec') { if (!/^-?[0-9]+(\.[0-9]+)?$/.test(v)) { errors.push({ row: r, col: col.l, msg: where + 'must be a number.' }); bad = true; } else if (Number(v) < col.min || Number(v) > col.max) { errors.push({ row: r, col: col.l, msg: where + 'must be from ' + col.min + ' to ' + col.max + '.' }); bad = true; } }
                         else if (col.t === 'date') { if (!validDate(v)) { errors.push({ row: r, col: col.l, msg: where + 'must be a real date written YYYY-MM-DD, after 2020-01-01.' }); bad = true; } }
+                        else if (col.k === 'channel' && /^(FLIPKART|MEESHO|MYNTRA)$/.test(v.toUpperCase().replace(/[^A-Z]/g, ''))) { errors.push({ row: r, col: col.l, msg: where + '"' + v + '" is no longer a sales channel. Choose another channel.' }); bad = true; }
                         else if (col.t === 'list') { var ok = listVals(spec, lists, col.list).map(String).map(function (x) { return x.toUpperCase(); }).indexOf(v.toUpperCase()) >= 0; if (!ok) { if (SOFT[col.list]) warnings.push({ row: r, col: col.l, msg: where + '"' + v + '" is not in the example list; accepted for now (the list is filled from your own data later).' }); else { errors.push({ row: r, col: col.l, msg: where + '"' + v + '" is not in the list.' }); bad = true; } } }
                         else if (col.t === 'text' && col.len && v.length > col.len) { errors.push({ row: r, col: col.l, msg: where + 'is longer than ' + col.len + ' characters.' }); bad = true; }
                     });
@@ -12696,7 +12697,7 @@ html.screens3-on .s3-faqall { width: 100%; min-height: 44px; margin-top: .4rem; 
         try { p = omsPinRpc('oms_make_pieces_s', { p_res_ids: TBK.ids }, 10000, 'Made pieces', { reason: 'Type your PIN to see the made pieces.' }); } catch (x) { p = Promise.reject(x); }
         return Promise.resolve(p).then(function (r) {
             var d = J(r && r.data);
-            if (tbNoDb(r, d)) TBK.msg = { kind: 'err', html: 'The take-back needs the database update MTO44 v2 (FOUNDER_17_MTO_DB_v2.cmd). It is not on yet - ask Claude.' };
+            if (tbNoDb(r, d)) TBK.msg = { kind: 'err', html: 'Take-back is not switched on yet. Ask your administrator.' };
             else if (r && r.error) TBK.msg = { kind: 'err', html: '&#10060; ' + E((typeof plainErr === 'function') ? plainErr(r.error) : (r.error.message || 'no answer')) };
             else if (!d || d.ok !== true) TBK.msg = { kind: 'err', html: '&#10060; ' + E((d && (d.message || d.error)) || 'no clear answer') };
             else { TBK.pieces = d.pieces || []; if (TBK.msg && TBK.msg.kind === 'err') TBK.msg = null; }
@@ -12739,7 +12740,7 @@ html.screens3-on .s3-faqall { width: 100%; min-height: 44px; margin-top: .4rem; 
         try { p = omsPinRpc('oms_make_undo_s', { p_scan_id: scanId, p_reason: why }, 12000, 'Take back', { protect: true, reason: 'Type your PIN to take this piece back.' }); } catch (x) { p = Promise.reject(x); }
         Promise.resolve(p).then(function (r) {
             var d = J(r && r.data);
-            if (tbNoDb(r, d)) TBK.msg = { kind: 'err', html: 'The take-back needs the database update MTO44 v2 (FOUNDER_17_MTO_DB_v2.cmd). Nothing was changed.' };
+            if (tbNoDb(r, d)) TBK.msg = { kind: 'err', html: 'Take-back is not switched on yet. Nothing was changed.' };
             else if (r && r.error) TBK.msg = { kind: 'err', html: '&#10060; Not done: ' + E((typeof plainErr === 'function') ? plainErr(r.error) : (r.error.message || 'no answer')) + ' If the connection dropped, tap Reload to see whether it was done.' };
             else if (d && d.ok === true) { TBK.msg = { kind: 'ok', html: '&#9989; Took back 1 piece. You can scan it again.' }; TBK.ask = 0; log('Made piece taken back: scan ' + scanId); }
             else TBK.msg = { kind: 'err', html: '&#10060; Not done: ' + E((d && (d.message || d.error)) || 'no clear answer') };
@@ -14645,7 +14646,7 @@ html.ful-on #mto-panel [data-mto="refresh"][hidden]{display:none !important}
             if (tab !== F.tab) return;
             F.loading = false;
             if (!r || r.error) {
-                if (r && noDbErr(r.error)) { F.noDb = true; F.err = 'The pending-bills list needs the database update FOUNDER_25_FULFIL_VIEWS_v1.cmd. It is not on yet.'; }
+                if (r && noDbErr(r.error)) { F.noDb = true; F.err = 'The pending-bills list is not switched on yet. Ask your administrator.'; }
                 else F.err = 'The list could not be read (' + E(String((r && r.error && (r.error.message || r.error.code)) || 'no answer')).slice(0, 120) + ').';
                 render(); return;
             }
@@ -16563,6 +16564,9 @@ html.rm50-on .rm50-set { margin: 12px 0 0; }
             if (!m.rows.length) return;
             if (m.missing.length) res.problems.push({ sheet: m.title, row: 1, col: m.missing.join(', '), msg: 'Required column missing: ' + m.missing.join(', ') + '. Do not rename the headers in row 1.' });
             if (m.rows.length > 2000) res.problems.push({ sheet: m.title, row: '', col: '', msg: 'More than 2,000 rows (' + m.rows.length + '). Split it into two uploads.' });
+            if (k === 'orders') m.rows.forEach(function (r) {   /* v45g: channels no longer sold through are refused for a new entry */
+                if (/^(FLIPKART|MEESHO|MYNTRA)$/.test(up(r.channel).replace(/[^A-Z]/g, ''))) res.problems.push({ sheet: m.title, row: r._row, col: 'Channel', msg: 'Row ' + r._row + ': "' + r.channel + '" is no longer a sales channel. Type AMAZON, SHOPIFY, WEBSITE, OFFLINE or OTHER.' });
+            });
             res.sheets[k] = m;
         });
         return res;
@@ -16621,7 +16625,7 @@ html.rm50-on .rm50-set { margin: 12px 0 0; }
         var p = db.rpc(fn, a);
         try { if (typeof W.withTimeout === 'function') p = W.withTimeout(p, 110000, fn); } catch (e) { }
         return Promise.resolve(p).then(function (res) {
-            if (res && res.error) { if (noDbErr(res.error)) U.noDb = true; return { ok: false, error: res.error.code || 'CALL_FAILED', message: noDbErr(res.error) ? 'The upload sheet needs the database update FOUNDER_28_UPLOAD_SHEET_v1.cmd first.' : String(res.error.message || 'The server did not answer.') }; }
+            if (res && res.error) { if (noDbErr(res.error)) U.noDb = true; return { ok: false, error: res.error.code || 'CALL_FAILED', message: noDbErr(res.error) ? 'The upload sheet is not switched on yet. Nothing was saved. Ask your administrator.' : String(res.error.message || 'The server did not answer.') }; }
             var d = res && res.data; if (typeof d === 'string') { try { d = JSON.parse(d); } catch (e) { } }
             return d || { ok: false, message: 'Empty answer from the server.' };
         }, function (e) { return { ok: false, message: 'No answer from the server (' + String((e && e.message) || e) + '). Check the signal and try again.' }; });
