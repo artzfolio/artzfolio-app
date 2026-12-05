@@ -163,7 +163,8 @@
 // v143 (2026-12-05): for App v234h23 (v234h23 = v234h22 + screen clean-up release 2 (v45f)). Changed here: cache name only.
 // v144 (2026-12-05): for App v234h24 (v234h24 = v234h23 + safety and wording fixes (v45g)). Changed here: cache name only.
 // v145 (2026-12-05): for App v234h25 (v234h25 = v234h24 + pairing button wording (v45h, connections)). Changed here: cache name only.
-const CACHE_NAME = 'artzfolio-oms-shell-v145';
+// v146 (2026-12-05): for App v234h26 (v234h26 = v234h25 + Today full width, short status block (v45i)). Changed here: cache name only.
+const CACHE_NAME = 'artzfolio-oms-shell-v146';
 const OPTIONAL_FILES = ['./zxing_reader_3.1.4.js', './zxing_reader_3.1.4.wasm'];
 const SHELL_FILES = ['./index.html', './manifest.json', './icon.svg'];
 
