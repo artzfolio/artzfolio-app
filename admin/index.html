@@ -3463,6 +3463,7 @@ body.a90-lean .perm-row:has(#add-emp-perm-customers),body.a90-lean .perm-row:has
       <li class="nav-item" data-page="a92shop" style="display:none"></li>
       <li class="nav-item" data-page="a92ship" style="display:none"></li>
       <li class="nav-item" data-page="a93amz" style="display:none"></li><!-- A93 -->
+      <li class="nav-item" data-page="a95con" style="display:none"></li><!-- A95 -->
       <li class="nav-item a89-nav" data-a89="ceo" onclick="a89Go('ceo')" role="link" tabindex="0" title="CEO Brief"><span class="nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H8l-4 4z"/><path d="M8 9h8M8 12h5"/></svg></span><span class="nav-label">CEO Brief</span><span class="nav-short">Brief</span></li><!-- CEO52 -->
       <li class="nav-item" data-page="a89ceo" style="display:none"></li>
       <li class="nav-item" data-page="a90rm" style="display:none"></li>
@@ -3490,7 +3491,7 @@ body.a90-lean .perm-row:has(#add-emp-perm-customers),body.a90-lean .perm-row:has
     <div class="sidebar-footer">
       <div class="af-fs-side"><div class="af-fs-t">Text size</div><div id="af-fs-ctl-side"></div></div>
       <button class="logout-btn" onclick="adminLogout()">Sign out</button>   <!-- ADM-v258 A-01 -->
-      <div class="ver-footer">ArtzFolio Super App - Admin Panel v2.93p</div><!-- RC41-v282-V RC41-v283-V RC41-v284-V RC41-v285-V RC41-v286-V -->
+      <div class="ver-footer">ArtzFolio Super App - Admin Panel v2.93r</div><!-- RC41-v282-V RC41-v283-V RC41-v284-V RC41-v285-V RC41-v286-V -->
     </div>
   </div>
 
@@ -4591,6 +4592,13 @@ body.a90-lean .perm-row:has(#add-emp-perm-customers),body.a90-lean .perm-row:has
       <div id="a92-ship-msg" class="result-msg e2-keep"></div>
       <div id="a92-ship-body" class="e2-keep"></div>
       <p class="a89-note e2-keep">A courier can be booked only for an order whose every line is scanned. Every switch starts OFF; switching one on is the founder's decision. Your PIN is asked for each step and is not kept.</p>
+    </div>
+    <!-- A95 (v45h): Connections (Owner / Admin only) -->
+    <div class="page" id="page-a95con">
+      <div class="page-header"><div><div class="page-title">Connections</div></div><button type="button" class="btn btn-primary" id="a95-load">Show</button></div>
+      <div id="a95-msg" class="result-msg e2-keep"></div>
+      <div id="a95-body" class="e2-keep"></div>
+      <p class="a89-note e2-keep">Keys saved here are locked before they are stored and are never shown again. They are saved OFF: nothing uses them yet. The Shopify and Couriers tabs work as before. Your PIN is asked for each step and is not kept.</p>
     </div>
     <!-- A93 (v25 Lane 5.3): Amazon orders (Admin only) -->
     <div class="page" id="page-a93amz">
@@ -15194,7 +15202,8 @@ var A89_IA = [
   { id: 'integrations', label: 'Shops and couriers', adminOnly: true, tabs: [   /* A92 */
     { id: 'shopify', label: 'Shopify', page: 'a92shop', desc: 'Your Shopify store: connection, switches and Shopify items not linked to an app SKU yet. Type your PIN when asked.' },
     { id: 'couriers', label: 'Couriers (Shiprocket)', page: 'a92ship', desc: 'Courier labels by Shiprocket: connection, store e-mail, switches and recent shipments. Each booking spends Shiprocket wallet money.' },
-    { id: 'amazon', label: 'Amazon orders', page: 'a93amz', desc: 'The Amazon order feed: each connected account, report-only or real import, last run, last problem and the last 48 hours. Add a Vendor Central account here.' } ] },   /* A93 */
+    { id: 'amazon', label: 'Amazon orders', page: 'a93amz', desc: 'The Amazon order feed: each connected account, report-only or real import, last run, last problem and the last 48 hours. Add a Vendor Central account here.' },   /* A93 */
+    { id: 'connections', label: 'Connections', page: 'a95con', desc: 'Save the keys of a Shopify store or a Shiprocket API user. Saved OFF; type your PIN when asked.' } ] },   /* A95 */
   { id: 'ceo', label: 'CEO Brief', adminOnly: true, tabs: [   /* CEO52 */
     { id: 'brief', label: 'CEO Brief', page: 'a89ceo', desc: 'What happened, what is broken and what needs you. Approve or Reject each item. Type your PIN when asked.' } ] },
   { id: 'company', label: 'Company settings', adminOnly: true, tabs: [
@@ -15268,6 +15277,7 @@ function a89After(name) {
   if (name === 'a89ceo') ceo52Init(); else if (prev && prev.page === 'a89ceo') ceo52Leave();   /* CEO52 */
   if (name === 'a92shop') a92ShopInit(); else if (name === 'a92ship') a92ShipInit();   /* A92 */
   if (name === 'a93amz') a93Init();   /* A93 */
+  if (name === 'a95con') a95Init(); else if (prev && prev.page === 'a95con') a95Leave();   /* A95 */
   if (name === 'a94lbl') a94Init(); else if (prev && prev.page === 'a94lbl') a94Leave();   /* A94 */
   try { document.body.setAttribute('data-a89leaf', lf ? lf.id : ''); document.body.setAttribute('data-a89part', lf && lf.part ? lf.part : ''); } catch (e) {}
   a89Paint();
@@ -16032,6 +16042,7 @@ function a92ShopConnectForm(again) {
     a92NameField('a92-shop-cid', 'Client ID secret NAME', 'SHOPIFY_ARTZFOLIO_CLIENT_ID') +
     a92NameField('a92-shop-csec', 'Client secret NAME', 'SHOPIFY_ARTZFOLIO_CLIENT_SECRET') +
     a92NameField('a92-shop-tok', 'Access token NAME (older admin app only)', 'SHOPIFY_ARTZFOLIO_ADMIN_TOKEN') +
+    '<label class="a92-f" for="a92-shop-totp">Authenticator code (if your account uses two-step sign-in)<input type="text" id="a92-shop-totp" inputmode="numeric" autocomplete="off"></label>' +
     '<button type="button" class="btn btn-primary" data-a92-act="connect" data-a92-kind="shop">Save the connection</button></div>';
 }
 /* pure (v1.2): the auto-reserve card */
@@ -16169,8 +16180,10 @@ function a92Connect(kind) {
     if (!a92NameOk('shop', cs) || (mode === 'CLIENT_CREDENTIALS' && !a92NameOk('shop', cid)) || (mode === 'STATIC_TOKEN' && !a92NameOk('shop', tok)) || (cid && !a92NameOk('shop', cid)) || (tok && !a92NameOk('shop', tok))) {
       a92Msg(kind, 'Type only secret NAMES that start with SHOPIFY_ (capitals, digits, _), never the value itself.', false); return Promise.resolve(null);
     }
-    return a92Run(kind, 'Connect', function (b) { return a92Call('shopify_connect', { p_ws: b.p_ws, p_code: b.p_code, p_pin: b.p_pin, p_shop_domain: dom, p_auth_mode: mode,
-      p_client_id_name: cid || null, p_client_secret_name: cs, p_access_token_name: tok || null }, 'Connect'); });
+    var otp = a92Val('a92-shop-totp');
+    return a92Run(kind, 'Connect', function (b) { var otpEl = document.getElementById('a92-shop-totp'); if (otpEl) otpEl.value = '';
+      return a92Call('shopify_connect', Object.assign({ p_ws: b.p_ws, p_code: b.p_code, p_pin: b.p_pin, p_shop_domain: dom, p_auth_mode: mode,
+      p_client_id_name: cid || null, p_client_secret_name: cs, p_access_token_name: tok || null }, otp ? { p_totp: otp } : {}), 'Connect'); });
   }
   var em = a92Val('a92-ship-em'), pw = a92Val('a92-ship-pw'), pick = a92Val('a92-ship-pick'), store = a92Val('a92-ship-store');
   if (!a92NameOk('ship', em) || !a92NameOk('ship', pw) || em === pw) { a92Msg(kind, 'Type two different secret NAMES that start with SHIPROCKET_, never the e-mail or password itself.', false); return Promise.resolve(null); }
@@ -16215,6 +16228,103 @@ function a92Wire(kind) {
 }
 function a92ShopInit() { a92Wire('shop'); a92Paint('shop'); }
 function a92ShipInit() { a92Wire('ship'); a92Paint('ship'); }
+</script>
+<script id="a95-js">
+/* A95 v2 (Admin v2.93r, v45h; v2 adds the authenticator code for save and remove): "Connections" - save the Shopify or Shiprocket API user keys of this company. Owner / Admin only.
+   Talks ONLY to the Edge Function "connect" (it checks the typed PIN, encrypts, and never sends a key back).
+   Keys are read from the boxes, sent once and the boxes are emptied; nothing is kept in the page or the browser.
+   Saved connections are OFF: nothing uses them yet. The Shopify and Couriers pages and their connections are not touched. */
+var A95 = { ws: 'ARTZFOLIO', d: null, busy: false };
+function a95Esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+function a95Me() { return (typeof getAdminPanelEmployeeCode === 'function' ? (getAdminPanelEmployeeCode() || '') : '').trim().toUpperCase(); }
+function a95Field(id, label, type, hint) {
+  return '<label class="a92-f" for="' + id + '">' + a95Esc(label) + '<input type="' + type + '" id="' + id + '" autocomplete="' + (type === 'password' ? 'new-password' : 'off') + '" spellcheck="false" placeholder="' + a95Esc(hint || '') + '"></label>';
+}
+/* pure: one card per service */
+function a95Card(provider, d) {
+  var shop = provider === 'shopify', c = ((d && d.connections) || []).filter(function (x) { return x.provider === provider; })[0];
+  var title = shop ? 'Shopify' : 'Shiprocket (courier)';
+  var h = '<div class="a92-card"><h3>' + title + ' <span class="a92-chip">' + (c ? 'SAVED - OFF' : 'NOT CONNECTED') + '</span></h3>';
+  if (c) h += '<div class="a92-kv"><span>' + (shop ? 'Store' : 'API user') + '</span><b>' + a95Esc(c.external_id) + '</b>' +
+    (!shop && c.meta && c.meta.pickup_location ? '<span>Pickup place</span><b>' + a95Esc(c.meta.pickup_location) + '</b>' : '') +
+    '<span>Saved on</span><b>' + a95Esc(String(c.connected_at || '').slice(0, 10)) + '</b></div>' +
+    '<p class="a92-meta">The keys are stored locked and cannot be shown again. Nothing uses them yet.</p>' +
+    '<button type="button" class="btn btn-grey" data-a95-act="remove" data-a95-kind="' + provider + '">Remove</button>';
+  if (!d.ready) return h + '</div>';
+  var form = shop
+    ? '<p class="a92-meta">Create an app in your own Shopify, tick read orders, products, locations and inventory, release and install it. Then copy these.</p>' +
+      a95Field('a95-shop-dom', 'Store address', 'text', 'your-store.myshopify.com') + a95Field('a95-shop-id', 'Client ID', 'password') + a95Field('a95-shop-secret', 'Client secret', 'password')
+    : '<p class="a92-meta">In Shiprocket: Settings, API, Configure, Create an API user (use a new e-mail). Then type it here.</p>' +
+      a95Field('a95-ship-email', 'API user e-mail', 'text') + a95Field('a95-ship-pass', 'API user password', 'password') + a95Field('a95-ship-pick', 'Pickup place name (as in Shiprocket)', 'text', 'Main Warehouse');
+  form += '<button type="button" class="btn btn-primary" data-a95-act="save" data-a95-kind="' + provider + '">Save</button>';
+  return h + (c ? '<details><summary>Replace the keys</summary>' + form + '</details>' : form) + '</div>';
+}
+function a95Html(d) {
+  if (!d) return '<p class="a92-empty">Press <strong>Show</strong> and type your PIN.</p>';
+  return (d.ready ? '' : '<p class="a92-warn">Saving is not switched on yet: the owner has to set the locking key once. Nothing can be saved until then.</p>') +
+    (d.twofa ? a95Field('a95-totp', 'Authenticator code (needed to save or remove)', 'text', '6 digits') : '') + a95Card('shopify', d) + a95Card('shiprocket', d);
+}
+function a95Paint() { var b = document.getElementById('a95-body'); if (b) b.innerHTML = a95Html(A95.d); }
+function a95Msg(t, ok) { var m = document.getElementById('a95-msg'); if (m) { m.className = 'result-msg e2-keep ' + (ok ? 'ok' : 'err'); m.textContent = t || ''; } }
+function a95Post(body) {
+  var ac = window.AbortController ? new AbortController() : null, t = ac ? setTimeout(function () { ac.abort(); }, 40000) : null;
+  return fetch(DB_URL + '/functions/v1/connect', { method: 'POST', headers: { 'content-type': 'application/json', apikey: DB_ANON_KEY }, body: JSON.stringify(body), signal: ac ? ac.signal : undefined })
+    .then(function (r) { return r.json().catch(function () { return null; }); })
+    .then(function (j) { if (t) clearTimeout(t); return j; }, function () { if (t) clearTimeout(t); return null; });
+}
+/* one action = one typed PIN, used for that action only. make() returns the request body part; after() runs once it is on its way. */
+function a95Run(part, done, after) {
+  if (A95.busy) return Promise.resolve(null);
+  if (typeof a89IsSup === 'function' && a89IsSup()) { a95Msg('Only an Admin can open this page.', false); return Promise.resolve(null); }
+  var me = a95Me(); if (!me) { a95Msg('You are not signed in with an employee code. Sign in again.', false); return Promise.resolve(null); }
+  A95.busy = true;
+  return a59AskPin(me).then(function (pin) {
+    if (!pin) { A95.busy = false; a95Msg('No PIN typed. Nothing was changed.', false); return null; }
+    a95Msg('Working...', true);
+    var totp = part.action === 'status' ? '' : a95Val('a95-totp').trim(); a95Wipe(['a95-totp']);
+    var sent = a95Post(Object.assign({ ws: A95.ws, code: me, pin: pin }, totp ? { totp: totp } : {}, part)); pin = null; part = null;
+    if (after) after();
+    return sent.then(function (j) {
+      A95.busy = false;
+      if (!j) { a95Msg('No answer from Connections. It may not be switched on yet. Press Show to check what is saved.', false); return null; }
+      if (j.ok !== true) { a95Msg((j.ok === false && j.message) || 'Connections is not switched on yet. Nothing was saved.', false); return null; }
+      A95.d = j; a95Paint(); a95Msg(done, true); return j;
+    });
+  }).catch(function () { A95.busy = false; a95Msg('Could not finish. Press Show to check what is saved.', false); return null; });
+}
+function a95Val(id) { var e = document.getElementById(id); return e ? String(e.value || '') : ''; }
+function a95Wipe(ids) { ids.forEach(function (id) { var e = document.getElementById(id); if (e) e.value = ''; }); }
+function a95Save(kind) {
+  var body, ids;
+  if (kind === 'shopify') {
+    var dom = a95Val('a95-shop-dom').trim().toLowerCase().replace(/^https:\/\//, '').replace(/\/.*$/, ''), id = a95Val('a95-shop-id').trim(), sec = a95Val('a95-shop-secret').trim();
+    if (!/^[a-z0-9][a-z0-9-]{0,60}[.]myshopify[.]com$/.test(dom)) { a95Msg('Write the store address as your-store.myshopify.com.', false); return Promise.resolve(null); }
+    if (!id || !sec) { a95Msg('Please fill in every box.', false); return Promise.resolve(null); }
+    body = { action: 'shopify_form', shop: dom, client_id: id, client_secret: sec }; ids = ['a95-shop-id', 'a95-shop-secret'];
+  } else {
+    var em = a95Val('a95-ship-email').trim(), pw = a95Val('a95-ship-pass'), pick = a95Val('a95-ship-pick').trim();
+    if (!/^[^@ <>]+@[^@ <>]+[.][^@ <>]+$/.test(em) || !pw || !pick) { a95Msg('Type the API user e-mail, its password and the pickup place name.', false); return Promise.resolve(null); }
+    body = { action: 'shiprocket_form', email: em, password: pw, pickup_location: pick }; ids = ['a95-ship-pass'];
+  }
+  return a95Run(body, 'Saved. The connection is OFF: nothing uses it yet.', function () { a95Wipe(ids); });
+}
+function a95Remove(kind) {
+  if (!window.confirm('Remove the saved ' + (kind === 'shopify' ? 'Shopify' : 'Shiprocket') + ' keys? Also delete the app or API user there if you no longer need it.')) return Promise.resolve(null);
+  return a95Run({ action: 'disconnect', provider: kind }, 'Removed.');
+}
+function a95Click(e) {
+  var t = e && e.target && e.target.closest ? e.target.closest('[data-a95-act]') : null; if (!t) return;
+  var act = t.getAttribute('data-a95-act'), kind = t.getAttribute('data-a95-kind');
+  if (act === 'save') a95Save(kind); else if (act === 'remove') a95Remove(kind);
+}
+function a95Init() {
+  var b = document.getElementById('a95-body');
+  if (b && !b.getAttribute('data-a95-wired')) { b.setAttribute('data-a95-wired', '1'); b.addEventListener('click', a95Click); }
+  var l = document.getElementById('a95-load');
+  if (l && !l.getAttribute('data-a95-wired')) { l.setAttribute('data-a95-wired', '1'); l.addEventListener('click', function () { a95Run({ action: 'status' }, 'Shown.'); }); }
+  a95Paint();
+}
+function a95Leave() { A95.d = null; var b = document.getElementById('a95-body'); if (b) b.innerHTML = ''; a95Msg('', true); }
 </script>
 <script id="a93-js">
 /* A93 v1.1 (AMZ56 v1.4): + the list "Shipped but never entered - check stock" (orders Amazon shows as shipped that never reached the app; never imported).
