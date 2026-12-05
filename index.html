@@ -4009,7 +4009,7 @@ button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-vis
 </style>
 </head>
 <body>
-<div class="ver-corner" id="verCornerBadge">v234h35</div>
+<div class="ver-corner" id="verCornerBadge">v234h37</div>
 <!-- v112: the full-screen SKU page (opened by a12OpenSku) -->
 <div class="a12-skupage" id="a12-skupage"><div class="a12-sphead"><button type="button" onclick="a12CloseSku()">&larr; Back</button><div id="a12-sp-title" style="flex:1"></div><button type="button" onclick="shOpen('sku')" aria-label="Share this product page">&#128228; Share</button></div><div class="a12-spbody" id="a12-sp-body"></div></div>
 <!-- v63: Gap 2 — offline write-queue indicator. Hidden (display:none) unless
@@ -5234,7 +5234,7 @@ button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-vis
 
             <!-- Version -->
             <div class="ver-badge">
-                <div class="ver-name">&#128230; ArtzFolio Super App v234h35</div>
+                <div class="ver-name">&#128230; ArtzFolio Super App v234h37</div>
                 <div class="af44-row" style="text-align:center;margin-top:10px;font-size:var(--t-meta);color:#5B6470;"><div class="af44-code" style="margin-bottom:4px;"></div><button type="button" class="af44-open" style="min-height:44px;padding:0 16px;border:1.5px solid #1B4F8A;border-radius:10px;background:#fff;color:#1B4F8A;font-weight:700;">Pair this phone</button></div>
                 <div class="ver-sub">Tap the button below to see what is new in this version.</div>
                 <button class="settings-btn" style="min-height:46px" onclick="wnOpen()">What is new and what is done</button>
@@ -22213,21 +22213,32 @@ html:not(.s45-ord-open) .s45-open, html.s45-ord-open .s45-shut { display: none; 
         return a.sort(function (x, y) { return (Number(y.avg_daily_sales_30d) || 0) - (Number(x.avg_daily_sales_30d) || 0) || String(x.sku_code).localeCompare(String(y.sku_code)); });
     };
     S.line = function () { var c = S.counts(); return c ? 'Stock: ' + N(c.all) + ' low or out (' + N(c.out) + ' out)' : ''; };
-    function filtersOn() {
-        try { if (typeof ssAnyPick === 'function' && ssAnyPick()) return true; } catch (e) { }
-        return ['stock-filter-status', 'stock-filter-category', 'stock-filter-abc'].some(function (i) { var e = $(i); return !!(e && e.value); });
+    function hiding() {   /* what is left out of the list on screen: read from the path that drew it, not from what is saved */
+        var out = [];
+        if (stockSearchActive && SS.all) {   /* the filtered search list: saved choices apply; the three old drop-downs do not */
+            var p = SS.pick || {};
+            if (!SS.inclOff && !p.active && SS.all.some(function (e) { return e.active === false; })) out.push('Switched-off products left out');
+            r41eChips().forEach(function (c) {
+                if (c.k === 'sort' || /not applied/.test(c.t) || (c.k === 'tracked' && !p.active)) return;
+                out.push(c.t);
+            });
+        } else {   /* the normal list, or the database text search: only the old drop-downs apply */
+            ['stock-filter-status', 'stock-filter-category', 'stock-filter-abc'].forEach(function (i) { var e = $(i), o = e && e.options && e.options[e.selectedIndex]; if (e && e.value) out.push((o && o.text) || e.value); });
+        }
+        return out;
     }
     function paint() {
         var tab = $('stock-tab'), sel = $('st45n-view'), note = $('st45n-note'), list = $('st45n-list'); if (!tab || !sel) return;
         var c = S.counts(), v = S.view;
-        var names = { all: 'All products', lowout: 'Low or out' + (c ? ' (' + N(c.all) + ')' : ''), out: 'Out of stock' + (c ? ' (' + N(c.out) + ')' : ''), low: 'Low only' + (c ? ' (' + N(c.low) + ')' : '') };
-        [].forEach.call(sel.options, function (o) { if (o.textContent !== names[o.value]) o.textContent = names[o.value]; });
-        sel.value = v;
+        var hid = v === 'all' ? hiding() : [];
+        var names = { filtered: 'Filtered list', all: 'All products', lowout: 'Low or out' + (c ? ' (' + N(c.all) + ')' : ''), out: 'Out of stock' + (c ? ' (' + N(c.out) + ')' : ''), low: 'Low only' + (c ? ' (' + N(c.low) + ')' : '') };
+        [].forEach.call(sel.options, function (o) { if (o.textContent !== names[o.value]) o.textContent = names[o.value]; if (o.value === 'filtered') o.hidden = !hid.length; });
+        sel.value = hid.length ? 'filtered' : v;   /* never "All products" while a filter hides some */
         tab.classList.toggle('st45n-view', v !== 'all');
         tab.classList.toggle('st45n-more', S.more);
         $('st45n-morebtn').textContent = S.more ? 'Fewer options' : 'More options';
-        var on = v === 'all' && !S.more && filtersOn();
-        note.innerHTML = on ? 'A filter is on, so some products are hidden. <button type="button" data-st45n="clear">Show all products</button>' :
+        var on = !S.more && hid.length > 0;
+        note.innerHTML = on ? 'Some products are hidden. Filter on: ' + E(hid.join(', ')) + '. <button type="button" data-st45n="clear">Show all products</button>' :
             (v === 'all' ? '' : (S.err ? 'Could not read the low stock list. <button type="button" data-st45n="retry">Try again</button>' : (c ? 'Best sellers first. Products made only to order are not counted.' : 'Reading&#8230;')) + ' <button type="button" data-st45n="all">Show all products</button>');
         if (v === 'all' || !c) { list.innerHTML = ''; return; }
         var rows = S.pick(v);
@@ -22241,7 +22252,7 @@ html:not(.s45-ord-open) .s45-open, html.s45-ord-open .s45-shut { display: none; 
     function build() {
         var tab = $('stock-tab'), list = $('stock-list'); if (!tab || !list || $('st45n-bar')) return;
         var bar = D.createElement('div'); bar.id = 'st45n-bar'; bar.className = 'e2-keep';
-        bar.innerHTML = '<label for="st45n-view">Show</label><select id="st45n-view"><option value="all">All products</option><option value="lowout">Low or out</option><option value="out">Out of stock</option><option value="low">Low only</option></select><button type="button" id="st45n-morebtn" data-st45n="more">More options</button>';
+        bar.innerHTML = '<label for="st45n-view">Show</label><select id="st45n-view"><option value="filtered" hidden disabled>Filtered list</option><option value="all">All products</option><option value="lowout">Low or out</option><option value="out">Out of stock</option><option value="low">Low only</option></select><button type="button" id="st45n-morebtn" data-st45n="more">More options</button>';
         var note = D.createElement('div'); note.id = 'st45n-note'; note.setAttribute('role', 'status');
         var mine = D.createElement('div'); mine.id = 'st45n-list';
         var mv = $('af-stock-acts');
@@ -22317,6 +22328,12 @@ html:not(.s45-ord-open) .s45-open, html.s45-ord-open .s45-shut { display: none; 
         '.st45n-row{border:1.5px solid #CBD5E1;border-radius:10px;background:#fff;padding:8px 12px;margin:0 0 8px;color:#0A1628;overflow-wrap:anywhere}' +
         '.st45n-row b,.st45n-row small{display:block}.st45n-row small{color:#4A5568;font-size:var(--t-meta,13px);margin-top:2px}' +
         '.st45n-row button,.st45n-b{display:block;width:100%;min-height:44px;margin-top:6px;border:0;border-radius:10px;background:#1B4F8A;color:#fff;font-weight:700;cursor:pointer}';
+    var wide = '#stock-list .r42o-dt .d2-t';
+    css.textContent += '@media (min-width:1024px){' + wide + '{width:100%}' +
+        wide + ' .d2-c0{width:70%;min-width:24rem;max-width:none}' +
+        wide + ' th:not(.d2-c0),' + wide + ' td:not(.d2-c0){width:1%}' +
+        wide + ' .r42o-st{white-space:nowrap}' +
+        wide + ' td.t:nth-last-child(2){min-width:11rem;max-width:16rem}}';   /* Bins */
     D.head.appendChild(css);
     if (D.readyState === 'loading') D.addEventListener('DOMContentLoaded', build); else build();
 })();
