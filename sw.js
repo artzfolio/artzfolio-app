@@ -160,7 +160,8 @@
 // v140 (2026-12-05): for App v234h20 (v234h20 = v234h18 + own-warehouse order lists, seller settings and Direct PO number (v45c)). Changed here: cache name only.
 // v141 (2026-12-05): for App v234h21 (v234h21 = v234h20 + stock count, quantity, shared ASIN and pick message fixes (v45d)). Changed here: cache name and the 5xx fallback.
 // v142 (2026-12-05): for App v234h22 (v234h22 = v234h21 + screen clean-up release 1 (v45e)). Changed here: cache name only.
-const CACHE_NAME = 'artzfolio-oms-shell-v142';
+// v143 (2026-12-05): for App v234h23 (v234h23 = v234h22 + screen clean-up release 2 (v45f)). Changed here: cache name only.
+const CACHE_NAME = 'artzfolio-oms-shell-v143';
 const OPTIONAL_FILES = ['./zxing_reader_3.1.4.js', './zxing_reader_3.1.4.wasm'];
 const SHELL_FILES = ['./index.html', './manifest.json', './icon.svg'];
 
