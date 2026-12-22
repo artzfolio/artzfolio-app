@@ -172,7 +172,8 @@
 // v153 (2026-12-05): for App v234h38 (v234h38 = v234h37 + Shopify Pick and Make (v45q)). Changed here: cache name only.
 // v154 (2026-12-05): for App v234h39 (v234h39 = v234h38 + Stock shows Loading (v45r)). Changed here: cache name only.
 // v155 (2026-12-05): for App v234h40 (v234h40 = v234h39 + Back button, instant update, exact order IDs, Needs attention (v46a)). Changed here: cache name only.
-const CACHE_NAME = 'artzfolio-oms-shell-v155';
+// v156 (2026-12-05): for App v234h41 (v234h41 = v234h40 + Copy on reprints only, feed lines list, plain help cards, small fixes (v47b)). Changed here: cache name; a page load waits at most 4 s before the saved page (N-23).
+const CACHE_NAME = 'artzfolio-oms-shell-v156';
 const OPTIONAL_FILES = ['./zxing_reader_3.1.4.js', './zxing_reader_3.1.4.wasm'];
 const SHELL_FILES = ['./index.html', './manifest.json', './icon.svg'];
 
@@ -233,8 +234,7 @@ self.addEventListener('fetch', function (event) {
 
   // App shell: network-first (so a real deploy is picked up immediately on
   // the next successful load) with a cache fallback for genuinely offline.
-  event.respondWith(
-    fetch(event.request.url, { cache: 'no-cache', credentials: 'same-origin' }).then(function (resp) {
+  var net = fetch(event.request.url, { cache: 'no-cache', credentials: 'same-origin' }).then(function (resp) {
       // v127: a page load that the host redirected is passed to the browser as a redirect, so the address stays right.
       if (resp.redirected && event.request.mode === 'navigate' && resp.url && resp.url !== url) return Response.redirect(resp.url, 302);
       var key = cacheKeyFor(url);
@@ -254,6 +254,11 @@ self.addEventListener('fetch', function (event) {
         if (/\.(js|wasm)(\?|$)/.test(url)) return Response.error();
         return caches.match('./index.html', { ignoreSearch: true });
       });
-    })
-  );
+    });
+  // N-23: a page load never waits more than 4 s for a signal that neither answers nor fails; with no saved page it waits for the network.
+  event.waitUntil(net.catch(function () {}));
+  event.respondWith(event.request.mode !== 'navigate' || !cacheKeyFor(url) ? net : new Promise(function (done, fail) {
+    var timer = setTimeout(function () { caches.match(cacheKeyFor(url), { ignoreSearch: true }).then(function (saved) { if (saved) done(saved); }); }, 4000);
+    net.then(function (r) { clearTimeout(timer); done(r); }, function (e) { clearTimeout(timer); fail(e); });
+  }));
 });
