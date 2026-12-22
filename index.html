@@ -4009,7 +4009,7 @@ button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-vis
 </style>
 </head>
 <body>
-<div class="ver-corner" id="verCornerBadge">v234h41</div>
+<div class="ver-corner" id="verCornerBadge">v234h42</div>
 <!-- v112: the full-screen SKU page (opened by a12OpenSku) -->
 <div class="a12-skupage" id="a12-skupage"><div class="a12-sphead"><button type="button" onclick="a12CloseSku()">&larr; Back</button><div id="a12-sp-title" style="flex:1"></div><button type="button" onclick="shOpen('sku')" aria-label="Share this product page">&#128228; Share</button></div><div class="a12-spbody" id="a12-sp-body"></div></div>
 <!-- v63: Gap 2 — offline write-queue indicator. Hidden (display:none) unless
@@ -5234,7 +5234,7 @@ button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-vis
 
             <!-- Version -->
             <div class="ver-badge">
-                <div class="ver-name">&#128230; ArtzFolio Super App v234h41</div>
+                <div class="ver-name">&#128230; ArtzFolio Super App v234h42</div>
                 <div class="af44-row" style="text-align:center;margin-top:10px;font-size:var(--t-meta);color:#5B6470;"><div class="af44-code" style="margin-bottom:4px;"></div><button type="button" class="af44-open" style="min-height:44px;padding:0 16px;border:1.5px solid #1B4F8A;border-radius:10px;background:#fff;color:#1B4F8A;font-weight:700;">Pair this phone</button></div>
                 <div class="ver-sub">Tap the button below to see what is new in this version.</div>
                 <button class="settings-btn" style="min-height:46px" onclick="wnOpen()">What is new and what is done</button>
@@ -22135,6 +22135,7 @@ html.mtb-on:not(.mtb-pick):not(.mtb-make) #cam-btn svg { fill: #1B4F8A !importan
     function signed() { try { return !!(state && state.session); } catch (e) { return false; } }
     function mgr() { try { var r = String(state.session.role || '').toUpperCase(); return r === 'OWNER' || r === 'ADMIN' || r === 'SUPERVISOR'; } catch (e) { return false; } }   /* the same three roles as the late-order sheet; the server has the last word */
     function onPick() { try { return state.tab === 'pick'; } catch (e) { return false; } }
+    function boss() { try { var r = String(state.session.role || '').toUpperCase(); return r === 'OWNER' || r === 'ADMIN'; } catch (e) { return false; } }   /* D-19: the server checks again */
     function missing(e) { var c = String((e && e.code) || ''); return c === 'PGRST202' || c === '42883'; }   /* the function is not in the database (yet) */
     function rpc(fn, args) { try { return Promise.resolve(withTimeout(db.rpc(fn, args), 12000, 'Needs attention')); } catch (e) { return Promise.reject(e); } }
     function soon(key, ms, fn) { if (typeof afSoon === 'function') afSoon(key, ms, fn); else fn(); }
@@ -22163,7 +22164,7 @@ html.mtb-on:not(.mtb-pick):not(.mtb-make) #cam-btn svg { fill: #1B4F8A !importan
         if (Number(d.check_to_link) > 0) p.push(d.check_to_link + ' without a product');
         var s = (n ? plural(n, 'order line') + ' to check' : 'No order line needs checking') + (p.length ? ' (' + p.join(', ') + ')' : '') + '.';
         if (Number(d.feed_waiting) > 0) s += ' ' + plural(d.feed_waiting, 'Amazon-feed line') + ' waiting for the stamped invoice.';
-        if (Number(d.shopify_held_orders) > 0) s += ' ' + plural(d.shopify_held_orders, 'Shopify order') + ' held back: an item is not linked yet (Admin Panel).';
+        if (Number(d.shopify_held_orders) > 0) s += ' ' + plural(d.shopify_held_orders, 'Shopify order') + ' held back: an item is not linked yet' + (boss() ? '.' : ' (Owner or Admin can link it).');
         return s;
     }
     /* called by the Orders home each time it is drawn. First read once after sign-in; a failed read is tried again after 5 minutes at the earliest. */
@@ -22184,6 +22185,7 @@ html.mtb-on:not(.mtb-pick):not(.mtb-make) #cam-btn svg { fill: #1B4F8A !importan
     function load() {
         var s = X.seq, p;
         X.lines = null; X.bookIds = []; X.err = '';
+        if (X.src.shop) { loadShop(); return; }
         if (X.src.feed) { loadFeed(); return; }
         if (!X.src.auto) { read(); return; }
         X.loading = true; paint();
@@ -22214,6 +22216,64 @@ html.mtb-on:not(.mtb-pick):not(.mtb-make) #cam-btn svg { fill: #1B4F8A !importan
             X.pages = [ids.slice(0, 50)]; for (var i = 50; i < ids.length; i += 50) X.pages.push(ids.slice(i, i + 50));
             X.pg = 0; X.more = false; read();
         }).catch(function () { if (s !== X.seq) return; X.loading = false; X.err = READ_ERR; paint(); });
+    }
+    /* D-19: held-back Shopify orders. The same two server functions as the Admin Panel; X.lines stays empty here, so no quiet re-read touches this view. */
+    function shopRpc(fn, extra, why) {
+        var ask; try { ask = requirePin(why); if (typeof afPinLimit === 'function') ask = afPinLimit(ask); } catch (e) { return Promise.reject(e); }
+        return Promise.resolve(ask).then(function (c) {
+            if (!c) return { ok: false, message: 'PIN not entered. Nothing was changed.' };
+            var a = { p_ws: 'ARTZFOLIO', p_code: c.code, p_pin: c.pin }; Object.keys(extra).forEach(function (k) { a[k] = extra[k]; });
+            return rpc(fn, a).then(function (r) {
+                if (r && r.error) return { unsure: true };
+                var d = J(r && r.data); if (!d) return { unsure: true };
+                if (d.error === 'PIN_REJECTED' || d.error === 'LOCKED') { try { forgetManagerPin(); } catch (e) { } }
+                return d;
+            });
+        });
+    }
+    function loadShop() {
+        var s = X.seq;
+        X.loading = true; paint();
+        shopRpc('shopify_status', {}, 'Type your PIN to see the Shopify items that are not linked.').then(function (d) {
+            if (s !== X.seq) return;
+            X.loading = false;
+            if (d.ok === true) X.unknown = d.unknown || [];
+            else { X.msg = d.message || READ_ERR; X.ok = false; }
+            paint();
+        }, function () { if (s !== X.seq) return; X.loading = false; X.msg = READ_ERR; X.ok = false; paint(); });
+    }
+    function shopSend(u) {
+        var s = X.seq, sku = X.sku.sku;
+        if (X.busy) return;
+        if (!W.confirm('Link the Shopify item "' + (u.title || u.shopify_sku || u.sku_key) + '" to app product ' + sku + '? Orders waiting for it come in with this product.')) return;
+        X.busy = true; X.msg = 'Linking ' + sku + '... waiting for the answer.'; X.ok = true; paint();
+        shopRpc('shopify_map_sku', { p_sku_key: u.sku_key, p_sku_code: sku }, 'Type your PIN to link this Shopify item.').then(null, function () { return { unsure: true }; }).then(function (d) {
+            X.busy = false;
+            var words = d.unsure ? 'No answer came in time. Nothing is confirmed. Tap Read again and look before you try again.' : String(d.message || (d.ok === true ? 'Linked.' : 'Refused. Nothing was changed.'));
+            if (s !== X.seq) { try { exToast(d.ok === true ? 'ok' : 'err', 'Shopify link: ' + words); } catch (e) { } return; }
+            X.msg = words; X.ok = d.ok === true;
+            if (d.ok !== true) { paint(); return; }
+            X.form = null; X.vals = {}; X.sku = null;
+            X.unknown = (X.unknown || []).filter(function (x) { return x.sku_key !== u.sku_key; });
+            paint(); counts();
+        });
+    }
+    function shopHtml() {
+        var h = '<p class="mtb-p"><b>Shopify items not linked to an app product.</b> An order with such an item waits until you link it. Then it comes in by itself.</p>';
+        if (X.msg) h += '<div class="mtb-msg ' + (X.ok ? 'mtb-m-ok' : 'mtb-m-err') + '" role="status">' + E(X.msg) + '</div>';
+        if (X.loading) h += '<p class="mtb-p">Reading the items&hellip;</p>';
+        else if (X.unknown && !X.unknown.length) h += '<p class="mtb-p">Every Shopify item is linked.</p>';
+        (X.loading ? [] : (X.unknown || [])).forEach(function (u, i) {
+            var at = ' data-k="' + i + '"';
+            h += '<div class="mtb-prev"><b>' + E(u.title || 'Shopify item') + '</b><div class="chk1-dim">' + E(u.shopify_sku ? 'Shopify SKU ' + u.shopify_sku : 'variant ' + (u.variant_id || '?')) + ' &middot; ' + plural(u.orders_waiting || 0, 'order') + ' waiting</div>';
+            if (X.form && X.form.id === i) {
+                if (X.sku) h += '<p class="mtb-p">Chosen: <b>' + E(X.sku.sku) + '</b> ' + E(X.sku.title) + '</p>' + btn('shopgo', 'Link this Shopify item', 'mtb-main', at) + btn('resku', 'Choose another product');
+                else h += field('chk1-find', 'Find the app product', 'maxlength="80" placeholder="Search by SKU, ASIN or name"') + '<div id="chk1-res">' + hitsHtml() + '</div>';
+                h += btn('cancel', 'Cancel');
+            } else h += '<div class="chk1-acts">' + btn('shoppick', 'Choose the app product', '', at) + '</div>';
+            h += '</div>';
+        });
+        return h + '<div class="chk1-acts">' + btn('shop', 'Read again') + btn('all', 'Back to the list') + '</div>';
     }
     function read(quiet) {   /* quiet = after a notice from another phone: nothing is redrawn until the answer is here, and never over a form */
         var s = X.seq, a = X.src.invoice ? { p_line_ids: null, p_invoice_no: X.src.invoice } : { p_line_ids: curIds(), p_invoice_no: null }, n;
@@ -22343,6 +22403,8 @@ html.mtb-on:not(.mtb-pick):not(.mtb-make) #cam-btn svg { fill: #1B4F8A !importan
     function html() {
         var h = '<div class="mtb-sheet"><div class="mtb-sh-head"><b>Needs attention</b><button type="button" class="mtb-btn" data-chk="x">Close</button></div>';
         h += '<p class="mtb-p chk1-dim" id="chk1-counts">' + E(countWords()) + '</p>';
+        if (X.src.shop) return h + shopHtml() + '</div>';
+        if (X.src.auto && boss() && C.d && Number(C.d.shopify_held_orders) > 0) h += btn('shop', 'Link Shopify items (' + plural(C.d.shopify_held_orders, 'order') + ' held back)');
         if (X.src.auto && C.d && Number(C.d.feed_waiting) > 0) h += btn('feed', 'See the ' + plural(C.d.feed_waiting, 'Amazon-feed line') + ' waiting for the stamp');
         if (X.src.feed) h += '<p class="mtb-p"><b>Amazon-feed lines waiting for the stamped invoice.</b> To look at only: nothing to do here.</p>';
         if (X.fail) h += '<div class="move-result err" role="alert"><strong>Not saved.</strong> ' + E(X.fail.msg) + ((X.loading || X.err) ? '' : ' <button type="button" class="settings-btn af-retry" data-chk="retry"' + (X.busy ? ' disabled' : '') + '>Retry</button>') + '</div>';
@@ -22383,7 +22445,7 @@ html.mtb-on:not(.mtb-pick):not(.mtb-make) #cam-btn svg { fill: #1B4F8A !importan
     /* typed text is put back as the live value, not as the page default, so the Back button still sees it as unsaved (bkDirty) */
     function fill(b) { try { [].forEach.call(b.querySelectorAll('input,select'), function (i) { var v = X.vals[i.id]; if (v != null && v !== '' && String(i.id).indexOf('chk1-') === 0) i.value = v; }); } catch (e) { } }
     function paint() { if (!X.open) return; var b = box(); b.innerHTML = html(); b.hidden = false; fill(b); }
-    function clear() { X.form = null; X.vals = {}; X.sku = null; X.msg = ''; X.fail = null; X.last = null; X.undo = null; X.code = 0; X.pend = {}; X.err = ''; }
+    function clear() { X.unknown = null; X.form = null; X.vals = {}; X.sku = null; X.msg = ''; X.fail = null; X.last = null; X.undo = null; X.code = 0; X.pend = {}; X.err = ''; }
     function shut() { X.open = false; X.seq++; X.loading = false; clear(); var b = D.getElementById('chk1-bg'); if (b) { b.hidden = true; b.innerHTML = ''; } }
     function open(src) {
         if (C.off || !signed() || typeof db === 'undefined' || !db) return false;
@@ -22429,10 +22491,13 @@ html.mtb-on:not(.mtb-pick):not(.mtb-make) #cam-btn svg { fill: #1B4F8A !importan
     }
     function act(a, el) {
         var id = el && el.getAttribute ? Number(el.getAttribute('data-id')) : 0, l = id ? line(id) : null, g, f = X.form;
-        if (X.err && ['x', 'reread', 'refresh', 'all', 'feed', 'find', 'undo', 'printlast'].indexOf(a) < 0) return;   /* v2 (F1): the last read failed, so the lines on hand are old: nothing is sent from them (a waiting Retry is kept) */
+        if (X.err && ['x', 'reread', 'refresh', 'all', 'shop', 'feed', 'find', 'undo', 'printlast'].indexOf(a) < 0) return;   /* v2 (F1): the last read failed, so the lines on hand are old: nothing is sent from them (a waiting Retry is kept) */
         if (a === 'x') { try { if (typeof bkDirty === 'function' && bkDirty(box()) && !W.confirm('Leave without saving?')) return; } catch (e) { } shut(); }
         else if (a === 'reread') { if ((X.src.auto || X.src.feed) && !X.pages) load(); else { X.err = ''; read(); } }   /* v2 (F1): the same read again; a waiting Retry and typed text are kept */
         else if (a === 'refresh' || a === 'all') { X.seq++; if (a === 'all') X.src = { auto: true }; clear(); load(); }
+        else if (a === 'shop' && boss() && !X.busy) { X.seq++; X.src = { shop: true }; X.pages = null; clear(); load(); }
+        else if (a === 'shoppick' && X.src.shop) { X.form = { kind: 'shop', id: Number(el.getAttribute('data-k')) }; X.sku = null; X.msg = ''; X.vals = {}; paint(); try { if (!LIX.loaded) Promise.resolve(loadListingIndex()).then(paintHits, function () { }); } catch (e) { } }
+        else if (a === 'shopgo' && X.src.shop && X.sku) { var u1 = (X.unknown || [])[Number(el.getAttribute('data-k'))]; if (u1 && boss()) shopSend(u1); }
         else if (a === 'feed') { X.seq++; X.src = { feed: true }; X.pages = null; X.pg = 0; X.more = false; clear(); load(); }
         else if (a === 'next' || a === 'prev') { X.seq++; X.pg += a === 'next' ? 1 : -1; clear(); X.lines = null; read(); }
         else if (a === 'find') { var inv = val('chk1-findbill'); if (!inv) return; X.seq++; X.src = { invoice: inv }; clear(); load(); }
