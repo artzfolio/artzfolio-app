@@ -171,7 +171,8 @@
 // v152 (2026-12-05): for App v234h37 (v234h37 = v234h35 + Stock note and table width (v45p)). Changed here: cache name only.
 // v153 (2026-12-05): for App v234h38 (v234h38 = v234h37 + Shopify Pick and Make (v45q)). Changed here: cache name only.
 // v154 (2026-12-05): for App v234h39 (v234h39 = v234h38 + Stock shows Loading (v45r)). Changed here: cache name only.
-const CACHE_NAME = 'artzfolio-oms-shell-v154';
+// v155 (2026-12-05): for App v234h40 (v234h40 = v234h39 + Back button, instant update, exact order IDs, Needs attention (v46a)). Changed here: cache name only.
+const CACHE_NAME = 'artzfolio-oms-shell-v155';
 const OPTIONAL_FILES = ['./zxing_reader_3.1.4.js', './zxing_reader_3.1.4.wasm'];
 const SHELL_FILES = ['./index.html', './manifest.json', './icon.svg'];
 
