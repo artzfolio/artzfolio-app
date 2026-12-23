@@ -176,7 +176,8 @@
 // v157 (2026-12-05): for App v234h42 (v234h42 = v234h41 + link a held-back Shopify item in the app (v47c)). Changed here: cache name only.
 // v158 (2026-12-05): for App v234h43 (v234h43 = v234h42 + Shopify line sent by hand counts as a sale (v47d)). Changed here: cache name only.
 // v159 (2026-12-05): for App v234h44 (v234h44 = v234h43 + Shopify link confirm box names the product (v47e)). Changed here: cache name only.
-const CACHE_NAME = 'artzfolio-oms-shell-v159';
+// v160 (2026-12-05): for App v234h45 (v234h45 = v234h44 + sorted dashboard reads, MRP card back-off 10 min (v47f)). Changed here: cache name only.
+const CACHE_NAME = 'artzfolio-oms-shell-v160';
 const OPTIONAL_FILES = ['./zxing_reader_3.1.4.js', './zxing_reader_3.1.4.wasm'];
 const SHELL_FILES = ['./index.html', './manifest.json', './icon.svg'];
 
