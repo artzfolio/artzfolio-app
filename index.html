@@ -4009,7 +4009,7 @@ button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-vis
 </style>
 </head>
 <body>
-<div class="ver-corner" id="verCornerBadge">v234h42</div>
+<div class="ver-corner" id="verCornerBadge">v234h43</div>
 <!-- v112: the full-screen SKU page (opened by a12OpenSku) -->
 <div class="a12-skupage" id="a12-skupage"><div class="a12-sphead"><button type="button" onclick="a12CloseSku()">&larr; Back</button><div id="a12-sp-title" style="flex:1"></div><button type="button" onclick="shOpen('sku')" aria-label="Share this product page">&#128228; Share</button></div><div class="a12-spbody" id="a12-sp-body"></div></div>
 <!-- v63: Gap 2 — offline write-queue indicator. Hidden (display:none) unless
@@ -5234,7 +5234,7 @@ button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-vis
 
             <!-- Version -->
             <div class="ver-badge">
-                <div class="ver-name">&#128230; ArtzFolio Super App v234h42</div>
+                <div class="ver-name">&#128230; ArtzFolio Super App v234h43</div>
                 <div class="af44-row" style="text-align:center;margin-top:10px;font-size:var(--t-meta);color:#5B6470;"><div class="af44-code" style="margin-bottom:4px;"></div><button type="button" class="af44-open" style="min-height:44px;padding:0 16px;border:1.5px solid #1B4F8A;border-radius:10px;background:#fff;color:#1B4F8A;font-weight:700;">Pair this phone</button></div>
                 <div class="ver-sub">Tap the button below to see what is new in this version.</div>
                 <button class="settings-btn" style="min-height:46px" onclick="wnOpen()">What is new and what is done</button>
@@ -21920,7 +21920,7 @@ html.mtb-on:not(.mtb-pick):not(.mtb-make) #cam-btn svg { fill: #1B4F8A !importan
         }
         if (f === 'sent' || f === 'canc') {
             if (blocked(f)) return '<div class="mtb-msg mtb-m-err">Not offered: ' + blocked(f) + '. Nothing was changed.</div>';
-            return '<div class="mtb-prev"><b>' + (f === 'sent' ? 'Already sent' : 'Cancelled by the marketplace') + ': close ' + lineIds().length + ' open line(s).</b><br>Stock is not changed and no sale is added. ' + (f === 'canc' ? 'These lines are left out of demand and sales figures. ' : '') + 'Open make slips are cancelled. You can undo it for 7 days.' +
+            return '<div class="mtb-prev"><b>' + (f === 'sent' ? 'Already sent' : 'Cancelled by the marketplace') + ': close ' + lineIds().length + ' open line(s).</b><br>' + (f === 'sent' && String((X.row && X.row.channel) || '').toUpperCase() === 'SHOPIFY' ? 'Stock is not changed. It counts as a sale, unless Shopify shows the order cancelled. ' : 'Stock is not changed and no sale is added. ') + (f === 'canc' ? 'These lines are left out of demand and sales figures. ' : '') + 'Open make slips are cancelled. You can undo it for 7 days.' +
                 select('l45-how', f === 'sent' ? HOW_SENT : HOW_CANC) + field('l45-note', 'Details (courier, date, who told you)') + btn(f === 'sent' ? 'go-sent' : 'go-canc', f === 'sent' ? 'Close: already sent' : 'Close: cancelled', 'mtb-main mtb-danger') + '</div>';
         }
         if (f === 'keep') return '<div class="mtb-prev">The order stays waiting' + (r.overdue ? ' and still counts as late' : '') + '. The reason is shown to everyone.' + field('l45-keep', 'Why keep waiting?') + btn('go-keep', 'Save the reason', 'mtb-main') + '</div>';
@@ -22367,14 +22367,15 @@ html.mtb-on:not(.mtb-pick):not(.mtb-make) #cam-btn svg { fill: #1B4F8A !importan
             h += field('chk1-why', 'Why is this the right product? (at least 5 letters)');
             if (X.sku) h += btn('go-link', 'Link this product', 'mtb-main');
         } else {
-            h += '<b>Handled by hand</b><br>No stock is changed and no sale is added. The line is closed with your reason and stays in the order history.' +
-                '<label class="mtb-lbl" for="chk1-code">Reason</label><select id="chk1-code" class="mtb-sel">' + REASONS.map(function (r) { return '<option value="' + r[0] + '">' + E(r[1]) + '</option>'; }).join('') + '</select>' +
-                field('chk1-words', 'What was done? (at least 5 letters)') + btn('go-hand', 'Close as handled by hand', 'mtb-main mtb-danger');
+            var shop = String(l.channel || '').toUpperCase() === 'SHOPIFY';   /* SALE1: a Shopify line closes by hand only when it was really sent */
+            h += (shop ? '<b>Sent out by hand</b><br>Use this only if the parcel has really gone. It counts as a sale. No stock is changed: count the product.' : '<b>Handled by hand</b><br>No stock is changed and no sale is added.') + ' The line is closed with your reason and stays in the order history.' +
+                '<label class="mtb-lbl" for="chk1-code">Reason</label><select id="chk1-code" class="mtb-sel">' + REASONS.filter(function (r) { return !shop || r[0] === 'SENT_BY_HAND'; }).map(function (r) { return '<option value="' + r[0] + '">' + E(r[1]) + '</option>'; }).join('') + '</select>' +
+                field('chk1-words', 'What was done? (at least 5 letters)') + btn('go-hand', shop ? 'Close as sent by hand' : 'Close as handled by hand', 'mtb-main mtb-danger');
         }
         return h + btn('cancel', 'Cancel') + '</div>';
     }
     function lineHtml(l, key) {
-        var id = Number(l.line_id), code = String(l.code || ''), at = ' data-id="' + id + '"', shop = String(l.channel || '').toUpperCase() === 'SHOPIFY', shopHand = shop && l.action === 'BY_HAND', h = '<div class="chk1-ln">';
+        var id = Number(l.line_id), code = String(l.code || ''), at = ' data-id="' + id + '"', shop = String(l.channel || '').toUpperCase() === 'SHOPIFY', shopHand = shop && l.action === 'BY_HAND' && !l.by_hand_ok, h = '<div class="chk1-ln">';
         h += '<b>' + E(l.product_name || l.sku_code || 'No product on this line yet') + '</b>';
         h += '<div class="chk1-dim">' + (l.sku_code ? 'SKU ' + E(l.sku_code) : 'ASIN ' + E(l.asin || '-')) + ' &middot; ' + (Number(l.qty) > 0 ? 'Qty ' + E(l.qty) : 'Quantity not read') + ' &middot; bill ' + E(l.invoice_no) + (Number(l.line_no) > 0 ? ' line ' + E(l.line_no) : '') +
             (l.free_stock != null ? ' &middot; ' + E(l.free_stock) + ' in free stock' : '') + '</div>';
@@ -22391,7 +22392,7 @@ html.mtb-on:not(.mtb-pick):not(.mtb-make) #cam-btn svg { fill: #1B4F8A !importan
         }
         if (mgr()) {
             if (l.action === 'LINK') acts += btn('link', 'Link a product', '', at);
-            if (l.by_hand_ok && !shop) acts += btn('hand', 'Handled by hand', '', at);
+            if (l.by_hand_ok) acts += btn('hand', shop ? 'Sent by hand (counts as a sale)' : 'Handled by hand', '', at);
             if (l.undo_link) acts += btn('unlink', 'Take the product off', '', at);
             if (l.undo_booking) acts += btn('unbook', 'Undo booking', '', at);
         }
@@ -22502,7 +22503,7 @@ html.mtb-on:not(.mtb-pick):not(.mtb-make) #cam-btn svg { fill: #1B4F8A !importan
         else if (a === 'next' || a === 'prev') { X.seq++; X.pg += a === 'next' ? 1 : -1; clear(); X.lines = null; read(); }
         else if (a === 'find') { var inv = val('chk1-findbill'); if (!inv) return; X.seq++; X.src = { invoice: inv }; clear(); load(); }
         else if (a === 'book') { g = orders()[Number(el.getAttribute('data-k'))]; if (g && mgr()) book(g); }
-        else if ((a === 'link' || a === 'hand') && l && mgr() && !(a === 'hand' && String(l.channel || '').toUpperCase() === 'SHOPIFY')) {
+        else if ((a === 'link' || a === 'hand') && l && mgr() && (a !== 'hand' || l.by_hand_ok)) {
             X.form = { kind: a, id: id }; X.sku = null; X.msg = ''; X.fail = null; X.vals = a === 'link' ? { 'chk1-find': String(l.asin || '') } : {}; paint();
             if (a === 'link') { try { if (!LIX.loaded) Promise.resolve(loadListingIndex()).then(paintHits, function () { }); } catch (e) { } }
         }
@@ -22518,7 +22519,7 @@ html.mtb-on:not(.mtb-pick):not(.mtb-make) #cam-btn svg { fill: #1B4F8A !importan
                 still: function () { var n = line(f.id); return !!n && n.action === 'LINK'; } });
         }
         else if (a === 'go-hand' && f) {
-            var txt = val('chk1-words'), rc = val('chk1-code') || REASONS[0][0];
+            var txt = val('chk1-words'), rc = String((line(f.id) || {}).channel || '').toUpperCase() === 'SHOPIFY' ? 'SENT_BY_HAND' : (val('chk1-code') || REASONS[0][0]);
             if (letters(txt) < 5) { X.msg = 'Type what was done (at least 5 letters). Nothing was changed.'; X.ok = false; paint(); return; }
             send({ fn: 'chk1_by_hand_s', args: { p_line_ids: [f.id], p_reason_code: rc, p_reason: txt }, why: 'Type your PIN to close this line as handled by hand.', ids: [f.id], pend: 'Closing as handled by hand... waiting for the answer.', okw: 'Closed as handled by hand.',
                 still: function () { var n = line(f.id); return !!n && n.by_hand_ok === true; }, done: function () { X.undo = [f.id]; } });
