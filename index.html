@@ -4009,7 +4009,7 @@ button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-vis
 </style>
 </head>
 <body>
-<div class="ver-corner" id="verCornerBadge">v234h43</div>
+<div class="ver-corner" id="verCornerBadge">v234h44</div>
 <!-- v112: the full-screen SKU page (opened by a12OpenSku) -->
 <div class="a12-skupage" id="a12-skupage"><div class="a12-sphead"><button type="button" onclick="a12CloseSku()">&larr; Back</button><div id="a12-sp-title" style="flex:1"></div><button type="button" onclick="shOpen('sku')" aria-label="Share this product page">&#128228; Share</button></div><div class="a12-spbody" id="a12-sp-body"></div></div>
 <!-- v63: Gap 2 — offline write-queue indicator. Hidden (display:none) unless
@@ -5234,7 +5234,7 @@ button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-vis
 
             <!-- Version -->
             <div class="ver-badge">
-                <div class="ver-name">&#128230; ArtzFolio Super App v234h43</div>
+                <div class="ver-name">&#128230; ArtzFolio Super App v234h44</div>
                 <div class="af44-row" style="text-align:center;margin-top:10px;font-size:var(--t-meta);color:#5B6470;"><div class="af44-code" style="margin-bottom:4px;"></div><button type="button" class="af44-open" style="min-height:44px;padding:0 16px;border:1.5px solid #1B4F8A;border-radius:10px;background:#fff;color:#1B4F8A;font-weight:700;">Pair this phone</button></div>
                 <div class="ver-sub">Tap the button below to see what is new in this version.</div>
                 <button class="settings-btn" style="min-height:46px" onclick="wnOpen()">What is new and what is done</button>
@@ -22245,7 +22245,7 @@ html.mtb-on:not(.mtb-pick):not(.mtb-make) #cam-btn svg { fill: #1B4F8A !importan
     function shopSend(u) {
         var s = X.seq, sku = X.sku.sku;
         if (X.busy) return;
-        if (!W.confirm('Link the Shopify item "' + (u.title || u.shopify_sku || u.sku_key) + '" to app product ' + sku + '? Orders waiting for it come in with this product.')) return;
+        if (!W.confirm('Link the Shopify item "' + (u.title || u.shopify_sku || u.sku_key) + '" to this app product?\n\nCode: ' + sku + '\nName: ' + (X.sku.title || '(no name)') + '\n\nOrders waiting for it come in with this product.\nThis link cannot be changed from the app afterwards.')) return;
         X.busy = true; X.msg = 'Linking ' + sku + '... waiting for the answer.'; X.ok = true; paint();
         shopRpc('shopify_map_sku', { p_sku_key: u.sku_key, p_sku_code: sku }, 'Type your PIN to link this Shopify item.').then(null, function () { return { unsure: true }; }).then(function (d) {
             X.busy = false;
